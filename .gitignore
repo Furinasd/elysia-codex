@@ -1,0 +1,17 @@
+.DS_Store
+Build/
+outputs/
+artifacts/
+*.log
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision
+StarterAssets/
+private-assets/
+local-assets/
+
+# Verified upstream assets materialized by the local build
+Engine/assets/theme-art/
+Engine/assets/default-background.png

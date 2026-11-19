@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "firefly-maid-garden",
+  "name": "萤火花庭",
+  "brandSubtitle": "FIREFLY CURATED THEME",
+  "tagline": "愿微光陪你，把每一个想法温柔地完成。",
+  "projectPrefix": "选择项目 · ",
+  "projectLabel": "选择项目",
+  "statusText": "FIREFLY THEME",
+  "quote": "MAY WE MEET AMONG THE STARS",
+  "ribbonText": "FIREFLY",
+  "sidebarTitle": "Firefly Codex",
+  "sidebarSubtitle": "萤火花庭 · Maid Edition",
+  "polaroidCaption": "For this moment, and the next ✦",
+  "chatHeading": "想聊些什么？我会陪你，把每句话都好好接住。",
+  "workHeading": "今天也一起努力吧。你想先完成哪一件事？",
+  "codexHeading": "把想法告诉我吧。我会陪你，一步一步把它变成现实。",
+  "image": "firefly-maid-garden-hero-v1.png",
+  "video": "firefly-maid-garden-home-v2.mp4",
+  "colors": {
+    "background": "#eef8f7",
+    "panel": "#fbfffe",
+    "panelAlt": "#e7f5f2",
+    "accent": "#5abbb5",
+    "accentAlt": "#9edfd2",
+    "secondary": "#79b9d6",
+    "highlight": "#d7a85a",
+    "text": "#263d45",
+    "muted": "#6d8589",
+    "line": "rgba(90, 187, 181, .34)"
+  },
+  "effects": {
+    "opacity": 0.86,
+    "brightness": 0.98,
+    "blur": 0,
+    "saturation": 0.9,
+    "taskBackground": true,
+    "particles": false
+  }
+}

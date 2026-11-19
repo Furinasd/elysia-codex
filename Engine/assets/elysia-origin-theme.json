@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "elysia-origin",
+  "name": "始源花海",
+  "brandSubtitle": "ELYSIA CURATED CODEX",
+  "tagline": "今天，也要让创造如飞花般绚丽。",
+  "projectPrefix": "选择花园 · ",
+  "projectLabel": "选择项目",
+  "statusText": "CRYSTAL GARDEN ONLINE",
+  "quote": "BECAUSE OF YOU",
+  "ribbonText": "ELYSIA",
+  "sidebarTitle": "Elysia Codex",
+  "sidebarSubtitle": "始源花海 · Curated Theme",
+  "polaroidCaption": "Because of you ♡",
+  "chatHeading": "嗨♪ 欢迎回来，今天想和我聊些什么呢？",
+  "workHeading": "嗨♪ 今天想和我一起完成什么呢？",
+  "codexHeading": "今天想让代码绽放出怎样的奇迹呢？",
+  "image": "elysia-origin-hero.png",
+  "colors": {
+    "background": "#f6f7ff",
+    "panel": "#fffaff",
+    "panelAlt": "#eefbff",
+    "accent": "#f36eae",
+    "accentAlt": "#ffc4df",
+    "secondary": "#75d5e8",
+    "highlight": "#9b78dc",
+    "text": "#24334a",
+    "muted": "#76839a",
+    "line": "rgba(117, 213, 232, .32)"
+  },
+  "effects": {
+    "opacity": 0.88,
+    "brightness": 0.98,
+    "blur": 0,
+    "saturation": 0.94,
+    "taskBackground": true,
+    "particles": false
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "elysia-private",
+  "name": "爱莉希雅私人主题",
+  "brandSubtitle": "PERSONAL CODEX THEME",
+  "tagline": "愿每一次创造，都如飞花般绚丽。",
+  "projectPrefix": "选择项目 · ",
+  "projectLabel": "选择项目",
+  "statusText": "PERSONAL THEME",
+  "quote": "MAKE SOMETHING WONDERFUL",
+  "image": "default-background.png",
+  "video": "background-video.mp4",
+  "colors": {
+    "background": "#17121d",
+    "panel": "#211827",
+    "panelAlt": "#2b2032",
+    "accent": "#ff8fcb",
+    "accentAlt": "#ffd0e7",
+    "secondary": "#d9a7ff",
+    "highlight": "#8d5bd6",
+    "text": "#fff7fc",
+    "muted": "#cdb6c7",
+    "line": "rgba(255, 143, 203, .28)"
+  },
+  "effects": {
+    "opacity": 0.82,
+    "brightness": 0.78,
+    "blur": 0,
+    "saturation": 1,
+    "taskBackground": false,
+    "particles": false
+  }
+}

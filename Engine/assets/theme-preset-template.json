@@ -1,0 +1,19 @@
+{
+  "id": "my-theme",
+  "name": "我的设计主题",
+  "subtitle": "填写这句话介绍主题",
+  "artwork": null,
+  "background": "#17121d",
+  "panel": "#211827",
+  "panelAlt": "#2b2032",
+  "accent": "#ff8fcb",
+  "accentAlt": "#ffd0e7",
+  "secondary": "#d9a7ff",
+  "highlight": "#8d5bd6",
+  "text": "#fff7fc",
+  "muted": "#cdb6c7",
+  "line": "rgba(255, 143, 203, .28)",
+  "opacity": 0.82,
+  "brightness": 0.78,
+  "saturation": 1.0
+}

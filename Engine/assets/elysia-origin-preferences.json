@@ -1,0 +1,10 @@
+{
+  "opacity": 0.88,
+  "brightness": 0.98,
+  "blur": 0,
+  "saturation": 0.94,
+  "taskBackground": true,
+  "particles": false,
+  "deploymentMode": "静态部署",
+  "selectedPresetID": "elysia-origin"
+}
