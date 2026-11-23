@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 // Keep the injected runtime version aligned with the workshop bundle.
-const SKIN_VERSION = "0.9.0";
+const SKIN_VERSION = "3.0.2";
 let browser;
 const MAX_ART_BYTES = 16 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;
@@ -270,6 +270,10 @@ async function loadTheme(themeDir) {
       brightness: number(raw.effects?.brightness, 0.78, 0.3, 1.4),
       blur: number(raw.effects?.blur, 0, 0, 24),
       saturation: number(raw.effects?.saturation, 1.0, 0, 2),
+      readingPaper: number(raw.effects?.readingPaper, 0.5, 0, 1),
+      reduceTransparency: raw.effects?.reduceTransparency === true,
+      reduceMotion: raw.effects?.reduceMotion === true,
+      easterEggs: raw.effects?.easterEggs !== false,
       taskBackground: raw.effects?.taskBackground === true,
       particles: raw.effects?.particles === true,
     },
@@ -385,11 +389,11 @@ async function loadPayload(themeDir) {
   const bridgePayload = bridgeTemplate.replace(
     "__DREAM_PET_OVERLAY_CSS_JSON__",
     JSON.stringify(extractPetOverlayCss(css)),
-  );
+  ).replace("__DREAM_PET_ELYSIA_V3__", JSON.stringify(theme.id === "elysia-origin"));
   const compositionPayload = compositionTemplate.replace(
     "__DREAM_PET_COMPOSITION_CSS_JSON__",
     JSON.stringify(extractPetCompositionCss(css)),
-  );
+  ).replace("__DREAM_PET_ELYSIA_V3__", JSON.stringify(theme.id === "elysia-origin"));
   const payload = template
     .replace("__DREAM_SKIN_CSS_JSON__", JSON.stringify(css))
     .replace("__DREAM_SKIN_ART_JSON__", JSON.stringify(artDataUrl))
@@ -1897,6 +1901,53 @@ export async function runOneShot(options) {
   if (failed) throw new Error("Theme verification failed");
 }
 
+// Evaluated only for the fixed, read-only status request. Return bounded counts,
+// enum values and booleans; artwork URLs and conversation data stay in the page.
+function inspectWorkshopSurface() {
+  const root = document.documentElement;
+  const visible = (node) => {
+    if (!node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const rect = node.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 &&
+      rect.left < innerWidth && rect.top < innerHeight;
+  };
+  const first = (selector) => Array.from(document.querySelectorAll(selector)).find(visible);
+  const enumValue = (value, allowed) => allowed.includes(value) ? value : null;
+  const surface = first("main[data-elysia-surface], main[data-elysia-page]");
+  const title = first("header[data-app-shell-titlebar]");
+  const sidebar = first("aside.app-shell-left-panel");
+  const hasBand = node => node ? getComputedStyle(node).backgroundImage.includes("gradient(") : null;
+  const thread = surface?.dataset.elysiaSurface === "task" ? surface.querySelector(".thread-scroll-container") : null;
+  const paper = (selector) => {
+    let seen = 0, painted = 0;
+    for (const item of thread?.querySelectorAll(selector) ?? []) {
+      if (!visible(item)) continue;
+      seen++;
+      const css = getComputedStyle(item);
+      if (css.backgroundColor !== "rgba(0, 0, 0, 0)" || css.backgroundImage !== "none") painted++;
+    }
+    return {seen, painted};
+  };
+  return {
+    palette: enumValue(root.dataset.elysiaPalette, ["light", "dark"]),
+    page: root.hasAttribute("data-elysia-quick-window") ? "quick" :
+      enumValue(surface?.dataset.elysiaSurface ?? surface?.dataset.elysiaPage, ["home", "task", "settings", "plugins"]),
+    performance: enumValue(root.dataset.dreamPerformance, ["active", "full"]),
+    power: enumValue(root.dataset.dreamPower, ["active", "idle", "background"]),
+    titleGradient: hasBand(title),
+    sidebarGradient: hasBand(sidebar),
+    artwork: surface ? getComputedStyle(surface).backgroundImage.includes("url(") : null,
+    bookmarks: Array.from(document.querySelectorAll("[data-elysia-bookmarks]")).filter(visible).length,
+    greetings: Array.from(document.querySelectorAll("[data-elysia-greeting]")).filter(visible).length,
+    solid: root.hasAttribute("data-elysia-solid") || matchMedia("(prefers-reduced-transparency: reduce)").matches,
+    still: root.hasAttribute("data-elysia-still") || root.dataset.reducedMotion === "true" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
+    timestamp: paper('[data-markdown-copy="exclude"].justify-center > time[datetime]'),
+    activity: paper(".items-start.text-size-chat.text-secondary > span.tabular-nums.text-tertiary"),
+    disclosure: paper("button[data-turn-disclosure-button]:not(.w-full), button[data-turn-disclosure-button].w-full > span:first-child"),
+  };
+}
+
 export async function runWorkshop(openBrowser) {
   if ((await fs.lstat(themeDir)).isSymbolicLink()) throw new Error("Theme directory must be local");
   let loaded = await loadPayload(themeDir);
@@ -2007,6 +2058,7 @@ export async function runWorkshop(openBrowser) {
       }
       if (command?.generation === generation && typeof command.id === "string" &&
           /^[0-9a-f-]{36}$/.test(command.id) && command.id !== state.ack) {
+        delete state.surfaces;
         try {
           if (command.action === "pause") {
             pausing = true;
@@ -2020,7 +2072,13 @@ export async function runWorkshop(openBrowser) {
             await sync(false);
             if (![...sessions.values()].some(entry => entry.role === "main")) throw new Error("尚未找到可用的 Codex 主窗口");
             state.session = "active";
-          } else if (command.action !== "status") throw new Error("Unknown workshop action");
+          } else if (command.action === "status") {
+            const entries = Array.from(sessions.values()).filter(({session}) => !session.closed);
+            state.surfaces = await Promise.all(entries.map(async ({session, role}) =>
+              role === "main"
+                ? {role, ...await session.evaluate(`(${inspectWorkshopSurface.toString()})()`)}
+                : {role}));
+          } else throw new Error("Unknown workshop action");
           delete state.error;
         } catch (error) { state.error = error.message.slice(0, 300); }
         state.ack = command.id;
@@ -2032,6 +2090,7 @@ export async function runWorkshop(openBrowser) {
     watcher.close();
     browser?.close();
     state.session = "closed";
+    delete state.surfaces;
     state.injectorPid = 0;
     await publish();
   }

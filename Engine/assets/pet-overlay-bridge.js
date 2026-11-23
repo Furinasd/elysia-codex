@@ -1,4 +1,4 @@
-((petCssText) => {
+((petCssText, elysiaMaterials) => {
   const STATE_KEY = "__CODEX_DREAM_PET_OVERLAY_BRIDGE__";
   const CHANNEL_NAME = "codex-dream-pet-v1";
   const PROTOCOL_VERSION = 2;
@@ -36,6 +36,7 @@
     document.querySelectorAll(`#${DOCK_ID}, [data-dream-pet-overlay-dock="true"]`).forEach((node) => node.remove());
     document.querySelectorAll(`#${STYLE_ID}, style[data-dream-pet-overlay-style="true"]`).forEach((node) => node.remove());
     document.documentElement?.removeAttribute("data-dream-pet-overlay");
+    document.documentElement?.removeAttribute("data-elysia-pet-material");
     document.documentElement?.removeAttribute("data-dream-pet-power");
     document.documentElement?.removeAttribute("data-dream-pet-performance");
   };
@@ -1374,6 +1375,7 @@
     scheduleLayout();
   }, 10000);
   setAttribute(document.documentElement, "data-dream-pet-overlay", "v2");
+  if (elysiaMaterials) document.documentElement.toggleAttribute("data-elysia-pet-material", true);
   ensureUI();
   requestHostState();
   updateUI();
@@ -1467,4 +1469,4 @@
     update: scheduleLayout,
     destroy,
   };
-})(__DREAM_PET_OVERLAY_CSS_JSON__)
+})(__DREAM_PET_OVERLAY_CSS_JSON__, __DREAM_PET_ELYSIA_V3__)

@@ -48,6 +48,11 @@ struct QingyuThemeStudioApp: App {
         WindowGroup("小小GPT美化工坊") {
             ContentView()
                 .environmentObject(model)
+                .onOpenURL { url in
+                    if url.absoluteString == "elysia-codex-studio://open-saved-theme" {
+                        model.launchSavedTheme()
+                    }
+                }
                 .frame(minWidth: 820, minHeight: 760)
         }
         .windowStyle(.hiddenTitleBar)
@@ -66,6 +71,12 @@ final class ThemeModel: ObservableObject {
     @Published var blur = 0.0
     @Published var saturation = 1.0
     @Published private(set) var taskPortraitPan = 50.0
+    @Published var readingPaper = 0.5
+    @Published var reduceTransparency = false
+    @Published var reduceMotion = false
+    @Published var easterEggs = true
+    @Published private(set) var savedComposition: UUID?
+    @Published private(set) var starImprints: Set<Int> = []
     @Published var taskBackground = true
     @Published var particles = false
     @Published var deploymentMode: DeploymentMode = .dynamic
@@ -77,17 +88,16 @@ final class ThemeModel: ObservableObject {
     @Published var status = "准备就绪"
     @Published var isBusy = false
     private let fm = FileManager.default
-    private var supportURL: URL {
-        fm.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/QingyuThemeStudio", isDirectory: true)
-    }
+    private let supportURL: URL
     private var themeURL: URL { supportURL.appendingPathComponent("theme", isDirectory: true) }
     private var presetURL: URL { supportURL.appendingPathComponent("presets", isDirectory: true) }
     private var engineURL: URL {
         Bundle.main.resourceURL!.appendingPathComponent("Engine", isDirectory: true)
     }
     private static let curatedStarterArtwork = "elysia-origin-hero.png"
-    init() {
+    init(supportURL: URL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/QingyuThemeStudio", isDirectory: true)) {
+        self.supportURL = supportURL
         prepareStarterAssets()
         let positionFile = themeURL.appendingPathComponent("task-portrait.json")
         if let data = try? Data(contentsOf: positionFile),
@@ -95,9 +105,29 @@ final class ThemeModel: ObservableObject {
            (0...100).contains(position) {
             taskPortraitPan = Double(position)
         }
+        let imprintsURL = supportURL.appendingPathComponent("star-imprints.json")
+        if let data = try? Data(contentsOf: imprintsURL),
+           let saved = try? JSONDecoder().decode(Set<Int>.self, from: data) {
+            starImprints = saved.filter { Self.imprintWords.indices.contains($0) }
+        }
         loadSavedSettings()
         prepareSelectedPresetDeployment()
         showEngineMigrationIfNeeded()
+    }
+
+    static let imprintWords = [
+        "好奇", "真诚", "勇气", "耐心", "信任", "温柔", "想象",
+        "慷慨", "自由", "守望", "希望", "珍惜", "爱"
+    ]
+
+    func setStarImprints(_ imprints: Set<Int>) {
+        do {
+            try JSONEncoder().encode(imprints.sorted()).write(
+                to: supportURL.appendingPathComponent("star-imprints.json"), options: .atomic)
+            starImprints = imprints
+        } catch {
+            status = "星印保存失败：\(error.localizedDescription)"
+        }
     }
 
     var selectedPreset: ThemePreset {
@@ -198,6 +228,7 @@ final class ThemeModel: ObservableObject {
     }
 
     func selectPreset(_ preset: ThemePreset) {
+        savedComposition = nil
         selectedPresetID = preset.id
         opacity = preset.opacity
         brightness = preset.brightness
@@ -261,10 +292,25 @@ final class ThemeModel: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([presetURL])
     }
 
+    func launchSavedTheme() {
+        guard fm.isReadableFile(atPath: themeURL.appendingPathComponent("theme.json").path) else {
+            status = "请先选择并应用一次主题。"
+            NSApp.activate()
+            return
+        }
+        run(script: "start-private-theme.sh", arguments: ["--prompt-restart"], running: "正在打开美化版 Codex…") {
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.codex").first?.activate()
+        }
+    }
+
     func applyTheme() {
         do {
             try writeTheme()
-            run(script: "start-private-theme.sh", arguments: ["--prompt-restart"], running: "正在应用主题…")
+            run(script: "start-private-theme.sh", arguments: ["--prompt-restart"], running: "正在应用主题…") {
+                if self.selectedPresetID == "elysia-origin", self.easterEggs {
+                    self.savedComposition = UUID()
+                }
+            }
         } catch {
             status = "无法保存主题：\(error.localizedDescription)"
         }
@@ -276,9 +322,14 @@ final class ThemeModel: ObservableObject {
         do {
             try JSONEncoder().encode(position).write(to: themeURL.appendingPathComponent("task-portrait.json"), options: .atomic)
             taskPortraitPan = Double(position)
+            savedComposition = nil
         } catch {
             status = "人物位置保存失败：\(error.localizedDescription)"
         }
+    }
+
+    func dismissReceipt(_ receipt: UUID) {
+        if savedComposition == receipt { savedComposition = nil }
     }
 
     func pauseTheme() {
@@ -294,7 +345,7 @@ final class ThemeModel: ObservableObject {
               runningVersion != currentVersion,
               ((state["injectorPid"] as? NSNumber)?.intValue ?? 0) > 0 else { return }
         status = state["transport"] as? String == "pipe"
-            ? "工坊已升级。请正常退出 Codex，再点「应用主题」载入新版引擎。"
+            ? "工坊已升级。点「应用主题」并确认重启，即可载入新版样式。"
             : "检测到上一版主题。点「应用主题」可重启客户端，切换到私有连接。"
     }
 
@@ -381,6 +432,10 @@ final class ThemeModel: ObservableObject {
         let url = supportURL.appendingPathComponent("preferences.json")
         guard let data = try? Data(contentsOf: url),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        readingPaper = min(1, max(0, object["readingPaper"] as? Double ?? readingPaper))
+        reduceTransparency = object["reduceTransparency"] as? Bool ?? reduceTransparency
+        reduceMotion = object["reduceMotion"] as? Bool ?? reduceMotion
+        easterEggs = object["easterEggs"] as? Bool ?? easterEggs
         opacity = object["opacity"] as? Double ?? opacity
         brightness = object["brightness"] as? Double ?? brightness
         blur = object["blur"] as? Double ?? blur
@@ -518,6 +573,8 @@ final class ThemeModel: ObservableObject {
             ],
             "effects": [
                 "opacity": opacity, "brightness": brightness, "blur": blur,
+                "readingPaper": readingPaper, "reduceTransparency": reduceTransparency,
+                "reduceMotion": reduceMotion, "easterEggs": easterEggs,
                 "saturation": saturation,
                 "taskBackground": deploymentMode == .dynamic ? true : taskBackground,
                 "particles": particles
@@ -530,6 +587,8 @@ final class ThemeModel: ObservableObject {
         try themeData.write(to: themeURL.appendingPathComponent("theme.json"), options: .atomic)
 
         let preferences: [String: Any] = [
+            "readingPaper": readingPaper, "reduceTransparency": reduceTransparency,
+            "reduceMotion": reduceMotion, "easterEggs": easterEggs,
             "opacity": opacity, "brightness": brightness, "blur": blur,
             "saturation": saturation, "taskBackground": taskBackground, "particles": particles,
             "deploymentMode": deploymentMode.rawValue, "selectedPresetID": selectedPresetID
@@ -538,7 +597,7 @@ final class ThemeModel: ObservableObject {
         try preferenceData.write(to: supportURL.appendingPathComponent("preferences.json"), options: .atomic)
     }
 
-    private func run(script: String, arguments: [String], running: String) {
+    private func run(script: String, arguments: [String], running: String, onSuccess: (@MainActor () -> Void)? = nil) {
         guard !isBusy else { return }
         let scriptURL = engineURL.appendingPathComponent("scripts/\(script)")
         guard fm.fileExists(atPath: scriptURL.path) else {
@@ -565,6 +624,7 @@ final class ThemeModel: ObservableObject {
             Task { @MainActor in
                 self?.isBusy = false
                 if process.terminationStatus == 0 {
+                    onSuccess?()
                     self?.status = text.isEmpty ? "操作完成" : text.components(separatedBy: .newlines).last ?? "操作完成"
                 } else {
                     self?.status = text.isEmpty ? "操作没有完成" : text.components(separatedBy: .newlines).last ?? "操作没有完成"
@@ -581,6 +641,23 @@ final class ThemeModel: ObservableObject {
 
 struct ContentView: View {
     @EnvironmentObject private var model: ThemeModel
+    @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.accessibilityReduceTransparency) private var systemSolid
+    @Environment(\.accessibilityReduceMotion) private var systemStill
+    @State private var previewScheme = "跟随系统"
+    @State private var showStarSheet = false
+    @State private var greetingIndex = 0
+    @State private var showResetConfirmation = false
+    @State private var lastStar: Int?
+    private var previewDark: Bool {
+        previewScheme == "深色" || (previewScheme == "跟随系统" && systemScheme == .dark)
+    }
+
+    private var canvas: LinearGradient {
+        let colors = systemScheme == .dark ? ["#344150", "#393446", "#503949"] :
+            ["#d2e6ec", "#e8dfed", "#f1dce8"]
+        return LinearGradient(colors: colors.map(Color.init(hex:)), startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
     private var appVersionLabel: String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -591,32 +668,19 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.12, green: 0.07, blue: 0.15), Color(red: 0.28, green: 0.12, blue: 0.27), Color(red: 0.10, green: 0.08, blue: 0.17)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
+            canvas.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 18) {
                     header
                     curatedPreview
-                    if model.selectedPresetID == "elysia-origin" {
-                        HStack(spacing: 14) {
-                            Label("任务页人物位置", systemImage: "arrow.left.and.right")
-                            Slider(value: Binding(get: { model.taskPortraitPan }, set: { model.moveTaskPortrait(to: $0) }),
-                                   in: 0...100, step: 1) {
-                                Text("任务页人物位置")
-                            }
-                            .labelsHidden().tint(.pink)
-                            .accessibilityValue("\(Int(model.taskPortraitPan))%")
-                            Text("\(Int(model.taskPortraitPan))%").monospacedDigit().frame(width: 44, alignment: .trailing)
-                        }
-                        .help("向右拖动会把任务页人物向右移。浅色和深色共用此位置。")
-                    }
+                    if model.selectedPresetID == "elysia-origin" { readingControls }
                     themeLibrary
                     statusCard
                 }
                 .padding(24)
             }
         }
-        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showStarSheet) { starGallery }
     }
 
     private static let previewArtwork: [String: NSImage] = {
@@ -636,7 +700,7 @@ struct ContentView: View {
                 GeometryReader { geometry in
                     if preset.id == "elysia-origin" {
                         let width = geometry.size.width
-                        let imageWidth = max(width * 1.36, geometry.size.height * 1.78)
+                        let imageWidth = max(width * 1.22, geometry.size.height * 1.78)
                         Image(nsImage: artwork)
                             .resizable()
                             .frame(width: imageWidth, height: imageWidth * artwork.size.height / artwork.size.width)
@@ -648,28 +712,125 @@ struct ContentView: View {
                 }
                 .clipped()
             }
-            LinearGradient(colors: [.white.opacity(0.94), .white.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing)
-            VStack(alignment: .leading, spacing: 9) {
-                Text(String(format: "CURATED THEME %02d", presetIndex))
-                    .font(.caption2.weight(.bold))
-                    .tracking(2.1)
-                    .foregroundStyle(Color(hex: preset.secondary))
-                Text(preset.name)
-                    .font(.system(size: 34, weight: .bold, design: .serif))
-                    .foregroundStyle(Color(hex: preset.text))
-                Text(preset.subtitle)
-                    .font(.headline)
-                    .foregroundStyle(Color(hex: preset.accent))
-                Text(preset.id == "elysia-origin" ? "任务页构图预览 · 深浅外观共用" : "动态首页 · 静态任务封面")
-                    .font(.callout)
-                    .foregroundStyle(Color(hex: preset.muted))
-            }.padding(.leading, 34)
+            if preset.id == "elysia-origin" {
+                (previewDark ? Color(hex: "#36274e").opacity(0.30) : Color(hex: "#fbf6ff").opacity(0.40))
+                VStack(alignment: .leading, spacing: 12) {
+                    if model.easterEggs {
+                        let greetings = ["今天，想让什么绽放呢？", "这一笔，想留下怎样的你？", "愿你的好奇心，一直有回声。"]
+                        Button {
+                            greetingIndex = (greetingIndex + 1) % greetings.count
+                        } label: {
+                            HStack {
+                                Text(greetings[greetingIndex]).font(.system(size: 19, weight: .semibold, design: .serif))
+                                Image(systemName: "diamond").font(.caption)
+                            }.padding(.horizontal, 9).padding(.vertical, 3)
+                                .background(previewPaper, in: Capsule())
+                        }.buttonStyle(.plain).accessibilityLabel("翻看下一句问候")
+                            .accessibilityValue(greetings[greetingIndex])
+                    } else {
+                        Text("始源花海").font(.system(size: 22, weight: .semibold, design: .serif))
+                            .padding(.horizontal, 8).background(previewPaper, in: Capsule())
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("✦  CODEX").font(.caption2.weight(.bold))
+                        Text("代码已整理，可以一起核对改动。").font(.callout)
+                        Text("git diff --stat").font(.caption.monospaced())
+                    }.padding(10)
+                    .background(previewPaper, in: RoundedRectangle(cornerRadius: 9))
+                    Text("和 Codex 一起工作").font(.caption)
+                        .padding(.vertical, 5).padding(.horizontal, 10)
+                        .background(previewPaper, in: Capsule())
+                }.foregroundStyle(Color(hex: previewDark ? "#f7f1f9" : "#34465c")).padding(.leading, 24)
+            } else {
+                LinearGradient(colors: [.white.opacity(0.94), .white.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing)
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(String(format: "CURATED THEME %02d", presetIndex)).font(.caption2.weight(.bold)).tracking(2.1)
+                    Text(preset.name).font(.system(size: 34, weight: .bold, design: .serif))
+                    Text(preset.subtitle).font(.headline)
+                    Text("动态首页 · 静态任务封面").font(.callout)
+                }.foregroundStyle(Color(hex: preset.text)).padding(.leading, 34)
+            }
         }
         .frame(height: 238)
         .clipShape(RoundedRectangle(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color(hex: preset.secondary).opacity(0.55)))
         .shadow(color: Color(hex: preset.accent).opacity(0.18), radius: 24, y: 10)
-        .onTapGesture { model.selectPreset(preset) }
+    }
+
+    private var previewPaper: Color {
+        let alpha = previewDark ? 0.84 + model.readingPaper * 0.16 : 0.76 + model.readingPaper * 0.24
+        return Color(hex: previewDark ? "#332c44" : "#f8f0f8")
+            .opacity(systemSolid || model.reduceTransparency ? 1 : alpha)
+    }
+
+    private var readingControls: some View {
+        card(title: "阅读与构图", icon: "book.pages") {
+            HStack {
+                Picker("预览外观", selection: $previewScheme) {
+                    ForEach(["跟随系统", "浅色", "深色"], id: \.self) { Text($0) }
+                }.pickerStyle(.segmented).frame(maxWidth: 340)
+                Spacer()
+                Button("恢复默认构图") {
+                    model.moveTaskPortrait(to: 50)
+                    model.readingPaper = 0.5
+                }
+            }
+            slider("任务页人物位置", value: Binding(get: { model.taskPortraitPan },
+                set: { model.moveTaskPortrait(to: $0) }), range: 0...100, format: "%.0f%%", multiplier: 1)
+            slider("阅读底色", value: $model.readingPaper, range: 0...1, format: "%.0f%%", multiplier: 100)
+            HStack(spacing: 18) {
+                Toggle("实色阅读纸", isOn: $model.reduceTransparency)
+                Toggle("静止动效", isOn: $model.reduceMotion)
+                Toggle("角色彩蛋", isOn: $model.easterEggs)
+            }
+            Text("人物位置实时保存，深浅共用。阅读底色与彩蛋随「应用主题」保存，辅助显示偏好优先。")
+                .font(.caption).foregroundStyle(.secondary)
+            if model.easterEggs {
+                Button {
+                    lastStar = nil
+                    showStarSheet = true
+                } label: {
+                    Label("十三枚星印 · \(model.starImprints.count)/13", systemImage: "sparkles")
+                }
+            }
+        }
+    }
+
+    private var starGallery: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("十三枚星印").font(.system(size: 26, weight: .semibold, design: .serif))
+                Spacer()
+                Button("完成") { showStarSheet = false }.keyboardShortcut(.defaultAction)
+            }
+            Text(lastStar.map { "刚刚留下了「\(ThemeModel.imprintWords[$0])」。" } ??
+                    "点亮一枚星印，把你珍惜的品质留在花海。").foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 8) {
+                ForEach(ThemeModel.imprintWords.indices, id: \.self) { index in
+                    let lit = model.starImprints.contains(index)
+                    Button {
+                        if !lit { model.setStarImprints(model.starImprints.union([index])) }
+                        if model.starImprints.contains(index) { lastStar = index }
+                    } label: {
+                        Label(lit ? ThemeModel.imprintWords[index] : "星印 \(index + 1)",
+                              systemImage: lit ? "sparkle" : "diamond")
+                            .frame(maxWidth: .infinity)
+                    }.buttonStyle(.bordered).tint(lit ? .pink : .secondary)
+                }
+            }
+            HStack {
+                Text("已收藏 \(model.starImprints.count) / 13").monospacedDigit()
+                Spacer()
+                Button("重置收藏") { showResetConfirmation = true }
+                    .disabled(model.starImprints.isEmpty)
+                    .confirmationDialog("清空本机的十三星印收藏？", isPresented: $showResetConfirmation) {
+                        Button("清空收藏", role: .destructive) {
+                            model.setStarImprints([])
+                            lastStar = nil
+                        }
+                    }
+            }
+        }.padding(26).frame(width: 515).background(canvas)
     }
 
     private var deploymentBar: some View {
@@ -677,7 +838,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("部署方式").font(.headline)
                 Text(model.deploymentMode == .dynamic ? "首页播放视频，聊天页使用自动截取的静态画面" : "首页和聊天页都使用静态图片")
-                    .font(.caption).foregroundStyle(.white.opacity(0.58))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             Picker("部署方式", selection: $model.deploymentMode) {
@@ -695,7 +856,7 @@ struct ContentView: View {
                 Label("精选主题", systemImage: "seal.fill").font(.headline)
                 Spacer()
                 Label("DIY 模块暂未开放", systemImage: "lock.fill")
-                    .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.52))
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             }
             ScrollView(.horizontal, showsIndicators: false) {
               HStack(spacing: 12) {
@@ -737,16 +898,16 @@ struct ContentView: View {
                     Text("小小GPT美化工坊").font(.system(size: 28, weight: .bold, design: .rounded))
                     Text(appVersionLabel)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.62))
+                        .foregroundStyle(.secondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(.white.opacity(0.08), in: Capsule())
                 }
-                Text("非官方 · 免费非商业 · 精选主题一键应用").foregroundStyle(.white.opacity(0.68))
+                Text("非官方 · 免费非商业 · 精选主题一键应用").foregroundStyle(.secondary)
             }
             Spacer()
             Label("不修改官方程序", systemImage: "checkmark.shield.fill")
-                .font(.callout.weight(.semibold)).foregroundStyle(Color(red: 0.75, green: 1, blue: 0.83))
+                .font(.callout.weight(.semibold)).foregroundStyle(Color(hex: systemScheme == .dark ? "#bfffd3" : "#27604c"))
         }
     }
 
@@ -766,7 +927,7 @@ struct ContentView: View {
                 }
                 Divider().overlay(.white.opacity(0.12))
                 Label(model.deploymentMode == .dynamic ? "MP4 保留原始分辨率；聊天页自动改用视频静态画面。" : "静态图片会同时适配首页和聊天页面。", systemImage: "eye.fill")
-                    .font(.callout).foregroundStyle(.white.opacity(0.68)).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button("在访达中查看素材库") { model.showAssetsInFinder() }
                     .buttonStyle(.bordered)
             }
@@ -793,9 +954,22 @@ struct ContentView: View {
 
     private var statusCard: some View {
         VStack(spacing: 14) {
+            if let receipt = model.savedComposition, model.easterEggs, model.selectedPresetID == "elysia-origin" {
+                HStack {
+                    Text("这次的灵感，替你收好啦。").font(.system(.body, design: .serif))
+                    Spacer()
+                    Text("Elysia　◇").italic()
+                }
+                .foregroundStyle(Color(hex: systemScheme == .dark ? "#f6c6e0" : "#834369"))
+                .transition(.opacity)
+                .task(id: receipt) {
+                    do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                    model.dismissReceipt(receipt)
+                }
+            }
             HStack {
                 ProgressView().controlSize(.small).opacity(model.isBusy ? 1 : 0)
-                Text(model.status).font(.callout).foregroundStyle(.white.opacity(0.76)).lineLimit(2)
+                Text(model.status).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
             }
             HStack(spacing: 12) {
@@ -804,10 +978,11 @@ struct ContentView: View {
                 Button { model.pauseTheme() } label: { Label("暂停并恢复清晰界面", systemImage: "pause.circle") }
                     .buttonStyle(.bordered).controlSize(.large).disabled(model.isBusy)
                 Spacer()
-                Text("首次启用可能需要确认重启 Codex").font(.caption).foregroundStyle(.white.opacity(0.45))
+                Text("首次启用可能需要确认重启 Codex").font(.caption).foregroundStyle(.secondary)
             }
         }
-        .padding(18).background(.black.opacity(0.20), in: RoundedRectangle(cornerRadius: 18))
+        .animation(systemStill || model.reduceMotion ? nil : .easeOut(duration: 0.18), value: model.savedComposition)
+        .padding(18).background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.10)))
     }
 
@@ -834,8 +1009,8 @@ struct ContentView: View {
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, format: String, multiplier: Double = 1) -> some View {
         VStack(spacing: 4) {
-            HStack { Text(title).font(.subheadline); Spacer(); Text(String(format: format, value.wrappedValue * multiplier)).font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.58)) }
-            Slider(value: value, in: range).tint(.pink)
+            HStack { Text(title).font(.subheadline); Spacer(); Text(String(format: format, value.wrappedValue * multiplier)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+            Slider(value: value, in: range) { Text(title) }.labelsHidden().accessibilityValue(String(format: format, value.wrappedValue * multiplier)).tint(.pink)
         }
     }
 }

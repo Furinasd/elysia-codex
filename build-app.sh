@@ -12,6 +12,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd -P)"
 BUILD="$ROOT/Build"
 APP="$BUILD/小小GPT美化工坊.app"
 DEST="$HOME/Applications/小小GPT美化工坊.app"
+LAUNCHER="$BUILD/美化版 Codex.app"
+LAUNCHER_DEST="$HOME/Applications/美化版 Codex.app"
 ICON_SOURCE="$ROOT/Engine/assets/theme-art/qingyu-theme-studio-app-icon-v1.png"
 ICONSET="$BUILD/AppIcon.iconset"
 
@@ -62,13 +64,32 @@ fi
 chmod +x "$APP/Contents/Resources/Engine/scripts/"*.sh
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
+
+rm -rf "$LAUNCHER"
+mkdir -p "$LAUNCHER/Contents/MacOS" "$LAUNCHER/Contents/Resources"
+xcrun swiftc -parse-as-library "$ROOT/Sources/LaunchThemedCodex.swift" \
+  -o "$LAUNCHER/Contents/MacOS/LaunchThemedCodex" -framework AppKit -O
+# macOS ties screen-recording consent for a locally signed launcher to its code hash.
+# Version the launcher independently so a studio-only release keeps the same identity.
+cp "$ROOT/LauncherInfo.plist" "$LAUNCHER/Contents/Info.plist"
+if [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
+  cp "$APP/Contents/Resources/AppIcon.icns" "$LAUNCHER/Contents/Resources/"
+fi
+codesign --force --sign - "$LAUNCHER"
+codesign --verify --strict "$LAUNCHER"
+
 if [ "$BUILD_ONLY" = true ]; then
-  printf '独立构建完成：%s\n' "$APP"
+  printf '独立构建完成：\n%s\n%s\n' "$APP" "$LAUNCHER"
   exit 0
 fi
 mkdir -p "$HOME/Applications"
 rm -rf "$DEST"
 cp -R "$APP" "$DEST"
 codesign --verify --deep --strict "$DEST"
+if ! diff -qr "$LAUNCHER" "$LAUNCHER_DEST" >/dev/null 2>&1; then
+  rm -rf "$LAUNCHER_DEST"
+  cp -R "$LAUNCHER" "$LAUNCHER_DEST"
+fi
+codesign --verify --strict "$LAUNCHER_DEST"
 ln -sfn "$DEST" "$HOME/Desktop/小小GPT美化工坊.app"
-printf '已安装 小小GPT美化工坊 v%s (build %s)\n%s\n' "$APP_VERSION" "$APP_BUILD" "$DEST"
+printf '已安装 小小GPT美化工坊 v%s (build %s)\n%s\n%s\n' "$APP_VERSION" "$APP_BUILD" "$DEST" "$LAUNCHER_DEST"

@@ -99,6 +99,7 @@
   if (previous?.mediaHandler && previous?.mediaQuery) {
     try { previous.mediaQuery.removeEventListener("change", previous.mediaHandler); } catch {}
   }
+  previous?.elysiaDetails?.destroy();
   previous?.powerController?.destroy?.();
   previous?.cursorController?.destroy?.();
   previous?.petCompanionController?.destroy?.();
@@ -1054,8 +1055,7 @@
     setStyle(root, "--dream-skin-project-label", cssString(THEME.projectLabel || "◉  选择项目"));
   };
 
-  const updatePerformanceMode = (root, shellMain) => {
-    const thread = shellMain?.querySelector?.(".thread-scroll-container") || null;
+  const updatePerformanceMode = (root, shellMain, thread) => {
     if (!thread) {
       performanceModeActive = false;
       performanceMetrics = null;
@@ -1454,14 +1454,286 @@
     cardTray = tray;
   };
 
+  // Bind decorations to host outcomes; the host keeps all original actions.
+  const createElysiaDetails = () => {
+    const rowSelector = "[data-app-action-sidebar-thread-row][data-app-action-sidebar-thread-id]";
+    const effects = THEME.effects || {};
+    const enabled = effects.easterEggs !== false;
+    const events = new AbortController();
+    const pulses = new Map();
+    let stopCopy, stopPin, stopSeek;
+    let menuRow = null;
+    let greeting = null;
+    let greetingTitle = null;
+    let greetingIndex = 0;
+    let bookmarkGroup = null;
+    let bookmarkMenu, bookmarkStatus, returnButton, clearButton;
+    let activeScroller = null;
+    let activeStorageKey = null;
+    const clearPreferences = () => {
+      for (const key of ["data-elysia-eggs", "data-elysia-solid", "data-elysia-still"]) {
+        removeAttribute(document.documentElement, key);
+      }
+      document.documentElement.style.removeProperty("--elysia-reading-paper");
+    };
+    const setPreferences = (compact) => {
+      if (!compact) { clearPreferences(); return; }
+      const root = document.documentElement;
+      root.toggleAttribute("data-elysia-eggs", enabled);
+      root.toggleAttribute("data-elysia-solid", effects.reduceTransparency === true);
+      root.toggleAttribute("data-elysia-still", effects.reduceMotion === true);
+      setStyle(root, "--elysia-reading-paper", Math.min(1, Math.max(0, effects.readingPaper ?? .5)));
+    };
+    const active = () => document.documentElement.hasAttribute("data-elysia-eggs") &&
+      !document.hidden && document.hasFocus() && !backgroundModeActive && !idleModeActive;
+    const pulse = (node, attribute, duration) => {
+      if (!active() || !node?.isConnected || performanceModeActive) return;
+      const blockingSurface = '[data-codex-approval-surface], [data-request-input-activity-root], [role="alertdialog"], [data-testid="stop-button"]';
+      if ([...document.querySelectorAll(blockingSurface)].some(el => el.checkVisibility())) return;
+      const previous = pulses.get(attribute);
+      if (previous) { clearTimeout(previous.timer); previous.node.removeAttribute(attribute); }
+      node.setAttribute(attribute, "");
+      const timer = setTimeout(() => {
+        node.removeAttribute(attribute);
+        pulses.delete(attribute);
+      }, duration);
+      pulses.set(attribute, { node, timer });
+    };
+    const observeOutcome = (target, options, check, timeoutMs = 2500, expired) => {
+      const stop = () => { observer.disconnect(); clearTimeout(timer); };
+      const observer = new MutationObserver(() => { if (check()) stop(); });
+      const timer = setTimeout(() => { stop(); expired?.(); }, timeoutMs);
+      observer.observe(target, options);
+      return stop;
+    };
+    const owned = (tag) => {
+      const node = document.createElement(tag);
+      node.dataset.dreamOwned = "true";
+      return node;
+    };
+    const threadIdentity = (row) => row ? JSON.stringify([
+      row.dataset.appActionSidebarThreadHostId || "", row.dataset.appActionSidebarThreadId
+    ]) : null;
+    // Capture the origin of a portal menu. There is no row ancestor once the
+    // host has moved its menu into the document overlay.
+    document.addEventListener("contextmenu", event => {
+      menuRow = event.target.closest?.(rowSelector) || null;
+    }, { signal: events.signal, capture: true });
+    document.addEventListener("click", event => {
+      if (!active() || performanceModeActive) return;
+      const control = event.target.closest?.("button,[role=menuitem],[role=button]");
+      if (!control) return;
+      const code = control.closest('[data-code-block-controls]');
+      if (code && control.closest('main[data-elysia-surface="task"]') &&
+          control.hasAttribute("aria-label") && !control.hasAttribute("aria-pressed")) {
+        const original = control.getAttribute("aria-label");
+        stopCopy?.();
+        stopCopy = observeOutcome(control, { attributes: true, attributeFilter: ["class", "aria-label"] }, () => {
+          // The code toolbar's CopyButton sets both *after* onCopy resolves.
+          if (!control.classList.contains("text-default") || control.getAttribute("aria-label") === original) return false;
+          pulse(control, "data-elysia-copy-arrow", 220);
+          return true;
+        });
+        return;
+      }
+      const row = control.closest(rowSelector);
+      if (row) menuRow = row;
+      if (row === control) return;
+      const origin = row || (control.matches('[role="menuitem"]') ? menuRow : null);
+      if (!origin || origin.dataset.appActionSidebarThreadPinned !== "false") return;
+      const label = (control.getAttribute("aria-label") || control.textContent).trim();
+      if (!/^(pin( chat| thread| conversation)?|置顶(聊天|对话)?|固定(聊天|对话)?)$/i.test(label)) return;
+      const sidebar = origin.closest(".app-shell-left-panel");
+      if (!sidebar) return;
+      stopPin?.();
+      const identity = threadIdentity(origin);
+      const selector = '[data-app-action-sidebar-thread-pinned="true"][data-app-action-sidebar-thread-id="' +
+        CSS.escape(origin.dataset.appActionSidebarThreadId) + '"]';
+      stopPin = observeOutcome(sidebar, { childList: true, subtree: true, attributes: true,
+        attributeFilter: ["data-app-action-sidebar-thread-pinned"] }, () => {
+        const pinned = [...sidebar.querySelectorAll(selector)].find(node => threadIdentity(node) === identity);
+        if (!pinned) return false;
+        pulse(pinned, "data-elysia-pin-petal", 340);
+        menuRow = null;
+        return true;
+      });
+    }, { signal: events.signal, capture: true });
+
+    const greetingLines = ["今天，想让什么绽放呢？", "这一笔，想留下怎样的你？", "愿你的好奇心，一直有回声。"];
+    const decorateGreeting = (title, initial) => {
+      if (greetingTitle !== title) {
+        greeting?.remove();
+        greeting = null;
+        greetingTitle = title;
+        greetingIndex = 0;
+      }
+      if (!title) return;
+      if (!greeting) {
+        greeting = owned("button");
+        greeting.type = "button";
+        greeting.dataset.elysiaGreeting = "";
+        greeting.setAttribute("aria-label", "翻看下一句问候");
+        greeting.textContent = "✦　◇　✦";
+        greeting.onclick = () => {
+          greetingIndex = (greetingIndex + 1) % greetingLines.length;
+          setText(title, greetingIndex ? greetingLines[greetingIndex] : initial);
+        };
+      }
+      if (greeting.previousElementSibling !== title) title.after(greeting);
+      setText(title, greetingIndex ? greetingLines[greetingIndex] : initial);
+    };
+
+    // A bookmark contains only the host's opaque turn key and scroll offsets.
+    // Read or write storage only on a deliberate menu action.
+    const storageKey = () => {
+      const main = activeScroller?.closest('main[data-elysia-surface="task"]');
+      if (!main || !main.isConnected) return null;
+      // The composer belongs to this surface even when the sidebar is closed.
+      const conversation = main.querySelector('[data-above-composer-portal][data-above-composer-conversation-id]')
+        ?.getAttribute("data-above-composer-conversation-id");
+      if (conversation) return "elysia.v3.reading.conversation." + conversation;
+      const row = document.querySelector('.app-shell-left-panel ' + rowSelector + '[data-app-action-sidebar-thread-active="true"]');
+      return row ? "elysia.v3.reading." + threadIdentity(row) : null;
+    };
+    const setStatus = (message) => setText(bookmarkStatus, message);
+    const readMark = (key) => {
+      try {
+        const mark = JSON.parse(localStorage.getItem(key));
+        return typeof mark?.turn === "string" && Number.isFinite(mark.top) && Number.isFinite(mark.offset) ? mark : null;
+      } catch { return null; }
+    };
+    const changeBookmark = action => {
+      const scroller = activeScroller;
+      const key = storageKey();
+      if (!key || !scroller?.isConnected || key !== activeStorageKey) {
+        setStatus("当前对话未就绪，请重新打开书签。"); return;
+      }
+      stopSeek?.();
+      const rect = scroller.getBoundingClientRect();
+      const top = rect.top;
+      const scale = rect.height / (scroller.offsetHeight || rect.height);
+      if (action === "save") {
+        const turn = Array.from(scroller.querySelectorAll("[data-turn-key]")).find(el => {
+          const bounds = el.getBoundingClientRect();
+          return bounds.bottom > top + 1 && bounds.top < rect.bottom && bounds.height > 0;
+        });
+        if (!turn) { setStatus("当前可见位置没有可保存的消息。"); return; }
+        const mark = { turn: turn.dataset.turnKey, top: scroller.scrollTop,
+          offset: (turn.getBoundingClientRect().top - top) / scale };
+        try { localStorage.setItem(key, JSON.stringify(mark)); }
+        catch { setStatus("此窗口无法保存本地书签。"); return; }
+        returnButton.disabled = clearButton.disabled = false;
+        setStatus("已记住阅读位置。");
+      } else if (action === "clear") {
+        try { localStorage.removeItem(key); }
+        catch { setStatus("此窗口无法清除本地书签。"); return; }
+        returnButton.disabled = clearButton.disabled = true;
+        setStatus("已清除书签。");
+      } else {
+        const mark = readMark(key);
+        if (!mark) { setStatus("还没有这次对话的书签。"); return; }
+        const originalTop = scroller.scrollTop;
+        const reveal = () => {
+          const turn = scroller.querySelector('[data-turn-key="' + CSS.escape(mark.turn) + '"]');
+          if (!turn) return false;
+          scroller.scrollBy({ top: (turn.getBoundingClientRect().top - top) / scale - mark.offset, behavior: "instant" });
+          pulse(turn, "data-elysia-ribbon", 1200);
+          setStatus("上次读到这里。");
+          return true;
+        };
+        if (reveal()) return;
+        // Virtualized turns outside the viewport mount after the first seek.
+        stopSeek = observeOutcome(scroller, { subtree: true, childList: true }, () =>
+          !scroller.isConnected || key !== storageKey() || reveal(), 1200, () => {
+            if (scroller.isConnected && key === storageKey()) {
+              scroller.scrollTo({ top: originalTop, behavior: "instant" });
+              setStatus("已无法定位这条消息，可以重新保存。");
+            }
+          });
+        scroller.scrollTo({ top: mark.top, behavior: "instant" });
+      }
+    };
+    const removeBookmark = () => {
+      stopSeek?.(); activeScroller = null; activeStorageKey = null;
+      bookmarkGroup?.remove(); bookmarkGroup = null;
+    };
+    const decorateBookmark = (scroller) => {
+      if (!scroller) { if (bookmarkGroup) removeBookmark(); return; }
+      const visibleSlot = node => !node.closest('[inert],[aria-hidden="true"]') &&
+        node.checkVisibility({ visibilityProperty: true }) && node.getBoundingClientRect().width > 0;
+      const titlebar = [...document.querySelectorAll("[data-app-shell-main-titlebar]")].find(visibleSlot);
+      const header = titlebar || [...document.querySelectorAll("header[data-app-shell-titlebar]")].find(visibleSlot);
+      const toolbar = header && ([...header.querySelectorAll("[data-app-shell-header-toolbar]")].find(visibleSlot) || header);
+      if (!toolbar) { removeBookmark(); return; }
+      if (scroller !== activeScroller) { removeBookmark(); activeScroller = scroller; }
+      if (bookmarkGroup?.parentElement === toolbar) return;
+      if (!bookmarkGroup) {
+        bookmarkGroup = owned("div");
+        bookmarkGroup.dataset.elysiaBookmarks = "";
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 20 20");
+        icon.setAttribute("aria-hidden", "true");
+        const ribbon = document.createElementNS(icon.namespaceURI, "path");
+        ribbon.setAttribute("d", "M5 4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V17l-5-3.5L5 17Z");
+        icon.append(ribbon);
+        trigger.append(icon);
+        trigger.setAttribute("aria-label", "阅读书签");
+        trigger.title = "阅读书签";
+        bookmarkMenu = document.createElement("div");
+        bookmarkMenu.popover = "auto";
+        bookmarkMenu.id = "elysia-reading-bookmark-menu";
+        bookmarkMenu.dataset.elysiaBookmarkMenu = "";
+        bookmarkMenu.setAttribute("role", "group");
+        bookmarkMenu.setAttribute("aria-label", "阅读书签");
+        trigger.setAttribute("popovertarget", bookmarkMenu.id);
+        const button = (label, action) => {
+          const node = document.createElement("button");
+          node.type = "button"; node.textContent = label;
+          node.onclick = () => changeBookmark(action);
+          bookmarkMenu.append(node); return node;
+        };
+        const heading = document.createElement("strong");
+        heading.textContent = "阅读书签";
+        bookmarkMenu.append(heading);
+        const saveButton = button("记住当前位置", "save");
+        returnButton = button("回到书签", "return");
+        clearButton = button("清除", "clear");
+        bookmarkStatus = document.createElement("span");
+        bookmarkStatus.setAttribute("role", "status");
+        bookmarkMenu.append(bookmarkStatus);
+        bookmarkMenu.addEventListener("beforetoggle", event => {
+          if (event.newState !== "open") return;
+          activeStorageKey = storageKey();
+          const saved = activeStorageKey && readMark(activeStorageKey);
+          saveButton.disabled = !activeStorageKey;
+          returnButton.disabled = clearButton.disabled = !saved;
+          setStatus(activeStorageKey ? (saved ? "已保存一个位置" : "当前对话没有书签") : "请展开当前对话所在的侧栏");
+        });
+        bookmarkGroup.append(trigger, bookmarkMenu);
+      }
+      toolbar.append(bookmarkGroup);
+    };
+    return {
+      setPreferences, decorateGreeting, decorateBookmark,
+      destroy() {
+        events.abort(); stopPin?.(); stopCopy?.(); removeBookmark(); greeting?.remove();
+        for (const [attribute, { node, timer }] of pulses) { clearTimeout(timer); node.removeAttribute(attribute); }
+        pulses.clear(); clearPreferences();
+      }
+    };
+  };
+  const elysiaDetails = THEME.id === "elysia-origin" ? createElysiaDetails() : null;
+
   const ensure = () => {
     if (window[DISABLED_KEY]) return;
     const root = document.documentElement;
     if (!root) return;
     const shellMain = findShellMain();
     const productMode = detectProductMode();
-    const editor = shellMain?.querySelector('[data-codex-composer], [data-codex-composer-root]');
     const homeLayout = shellMain?.querySelector('[class~="group/home-composer-layout"]');
+    const thread = shellMain?.querySelector('.thread-scroll-container');
     const recognizedProduct = productMode === "codex" || productMode === "chatgpt";
     const settingsOpen = [...document.querySelectorAll('nav[aria-label="设置"],nav[aria-label="Settings"]')]
       .some(nav => nav.checkVisibility());
@@ -1470,8 +1742,8 @@
       '[data-sidebar-destination="builtin:customize"][aria-current="page"]'
     )].some(button => button.checkVisibility());
     const auxiliaryPage = pluginCards || customizeOpen ? "plugins" : settingsOpen ? "settings" : "";
-    const artworkPage = Boolean(recognizedProduct && !auxiliaryPage &&
-      (editor || homeLayout || shellMain?.querySelector('[data-thread-scroll-footer]')));
+    // Dot also mounts a Codex composer, but its chat has its own surface.
+    const artworkPage = Boolean(recognizedProduct && !auxiliaryPage && (homeLayout || thread));
     const composer = shellMain?.querySelector('[data-composer-surface-variant]');
     const appearance = root.getAttribute("data-theme");
     const dark = appearance === "dark" || (appearance !== "light" && (composer ?
@@ -1496,6 +1768,7 @@
     }
     auxiliarySurface = compact && auxiliaryPage ? shellMain : null;
     if (auxiliarySurface) setAttribute(auxiliarySurface, "data-elysia-page", auxiliaryPage);
+    elysiaDetails?.setPreferences(compact);
     if (compact) setAttribute(root,"data-elysia-palette",shell);
     else removeAttribute(root,"data-elysia-palette");
     if (quickWindow && compact) setAttribute(root, "data-elysia-quick-window", "");
@@ -1540,7 +1813,7 @@
       style.dataset.dreamSkinVersion = VERSION;
     }
 
-    updatePerformanceMode(root, shellMain);
+    updatePerformanceMode(root, shellMain, thread);
     const homeIndicator = shellMain?.querySelector('[data-testid="home-icon"]');
     const homeSignal = shellMain?.querySelector('[data-feature="game-source"]') ||
       shellMain?.querySelector('.group\\/home-suggestions');
@@ -1621,8 +1894,11 @@
         setAttribute(title, "data-dream-original-text", title.textContent || "What should we work on?");
       }
       setAttribute(title, "data-dream-copy-role", titleRole);
-      setText(title, titleCopy);
+      if (!compact || THEME.effects?.easterEggs === false || homeMode !== "codex") setText(title, titleCopy);
     }
+    const eggsEnabled = compact && THEME.effects?.easterEggs !== false;
+    elysiaDetails?.decorateGreeting(eggsEnabled && homeMode === "codex" ? title : null, "今天，想让什么绽放呢？");
+    elysiaDetails?.decorateBookmark(eggsEnabled && artworkPage && !homeLayout ? thread : null);
     updateCapabilityCards(compact ? homeMode : "", nativeSuggestions, shellMain);
     ensureWorkBackCard(home, nativeSuggestions, workView);
     dismissChatProjectConflict(home, homeMode);
@@ -1731,6 +2007,7 @@
   };
 
   const cleanup = () => {
+    elysiaDetails?.destroy();
     cardTray?.remove();
     auxiliarySurface?.removeAttribute("data-elysia-page");
     styledSurface?.removeAttribute("data-elysia-surface");
@@ -1994,6 +2271,7 @@
   window[STATE_KEY] = {
     ensure,
     cleanup,
+    elysiaDetails,
     observer,
     timer,
     scheduler,

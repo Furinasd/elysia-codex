@@ -11,7 +11,8 @@ case "${1:-}" in
 esac
 [ "$#" -eq 0 ] || fail "启动参数过多"
 prepare_runtime
-if owner_running; then
+# A running owner pins its renderer and style sources at startup.
+if ! "$restart" && owner_running && [ "$(/usr/bin/plutil -extract skinVersion raw -o - "$STATE_ROOT/state.json" 2>/dev/null)" = "$SKIN_VERSION" ]; then
   control apply
   printf '已在隔离会话应用主题。\n'
   exit 0
@@ -33,6 +34,9 @@ if codex_running; then
     fi
   done
 fi
+# The client can exit just before the old owner releases its descriptors and lock.
+for ((i=0; i<40; i++)); do owner_running || break; /bin/sleep 0.1; done
+if owner_running; then fail "前一版工坊尚未结束，请稍后重试"; fi
 # Retire our former launchd registration only after the old client has exited.
 # This prevents an old loopback watcher from continuing in the background.
 /bin/launchctl remove com.rubiadragon.qingyu-theme-studio.injector >/dev/null 2>&1 || true

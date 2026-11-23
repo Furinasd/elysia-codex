@@ -1,4 +1,4 @@
-((compositionCssText) => {
+((compositionCssText, elysiaMaterials) => {
   const STATE_KEY = "__CODEX_DREAM_PET_COMPOSITION_BRIDGE__";
   const STYLE_ID = "codex-dream-pet-composition-style";
   const ROOT_ATTR = "data-dream-pet-composition";
@@ -15,6 +15,7 @@
   const cleanup = () => {
     document.getElementById(STYLE_ID)?.remove();
     document.documentElement?.removeAttribute(ROOT_ATTR);
+    document.documentElement?.removeAttribute("data-elysia-pet-material");
     document.documentElement?.removeAttribute("data-dream-pet-composition-surface-id");
     delete window[STATE_KEY];
     return true;
@@ -31,6 +32,7 @@
   const ensure = () => {
     if (destroyed) return;
     document.documentElement?.setAttribute(ROOT_ATTR, kind);
+    if (elysiaMaterials) document.documentElement.toggleAttribute("data-elysia-pet-material", true);
     document.documentElement?.setAttribute("data-dream-pet-composition-surface-id", surfaceId);
     let style = document.getElementById(STYLE_ID);
     if (!style) {
@@ -65,4 +67,4 @@
   };
 
   return { installed: true, kind, surfaceId };
-})(__DREAM_PET_COMPOSITION_CSS_JSON__)
+})(__DREAM_PET_COMPOSITION_CSS_JSON__, __DREAM_PET_ELYSIA_V3__)

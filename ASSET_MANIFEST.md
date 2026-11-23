@@ -1,6 +1,6 @@
 # 公开版素材清单
 
-此清单记录上游项目的素材说明。此派生仓库仅保存文件名、来源与校验和。运行 prepare-art.sh 或构建应用时，从 Rubiadragon/xiaoxiao-gpt-theme-studio 的固定提交 a4ace7836ae9a5d3ad23a73724f509ad5eb68695 获取构建所需素材。软件许可证不会自动覆盖第三方角色、商标或产品界面。
+此清单记录上游项目的素材说明。构建素材按文件名、来源与校验和登记。docs/screenshots 下另有两张设计预览，首页沿用已登记的 elysia-origin-hero.png，彩蛋手稿展示六种交互构想。运行 prepare-art.sh 或构建应用时，从 Rubiadragon/xiaoxiao-gpt-theme-studio 的固定提交 a4ace7836ae9a5d3ad23a73724f509ad5eb68695 获取构建所需素材。软件许可证不会自动覆盖第三方角色、商标或产品界面。
 
 ## 上游登记素材
 
@@ -20,7 +20,7 @@
 | `Engine/assets/theme-art/firefly-maid-work-*-v1.png` | 流萤 Work 语义卡片 | 项目生成/加工的非商业同人素材 |
 | `Engine/assets/theme-art/firefly-maid-codex-v1.png` | 流萤 Codex 能力卡片 | 项目生成/加工的非商业同人素材 |
 | `Engine/assets/default-background.png` | 默认占位背景 | 抽象花园背景，不作为第三方官方素材包发布 |
-| `docs/screenshots/*.png` | 真实界面演示 | 上游项目的演示截图，仅链接上游固定版本 |
+| 上游固定版 `docs/screenshots/*.png` | 真实界面演示 | 上游项目的演示截图，仅链接上游固定版本 |
 
 以上“项目生成/加工”描述素材在本项目中的制作来源，不主张拥有爱莉希雅、流萤的角色设定、游戏世界观或米哈游相关知识产权。项目所有者对流萤素材的当前发行确认不等于米哈游官方授权，也不产生可转授权的第三方角色权利。
 
