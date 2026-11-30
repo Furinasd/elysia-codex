@@ -7049,13 +7049,11 @@ html.codex-dream-skin[data-dream-theme="firefly-maid-garden"].dream-skin-video-a
     ) !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html.codex-dream-skin[data-dream-theme="firefly-maid-garden"].dream-skin-video-active
-    main.main-surface.dream-skin-home-shell {
-    background:
-      linear-gradient(90deg, rgba(248, 253, 251, .28), rgba(234, 249, 244, .08) 62%, transparent),
-      var(--dream-skin-art) 72% center / cover no-repeat !important;
-  }
+html.codex-dream-skin[data-dream-theme="firefly-maid-garden"]:not(.dream-skin-video-active)
+  body main.main-surface.dream-skin-home-shell {
+  background:
+    linear-gradient(90deg, rgba(248, 253, 251, .28), rgba(234, 249, 244, .08) 62%, transparent),
+    var(--dream-skin-art) 72% center / cover no-repeat !important;
 }
 
 /* 标题直接落在花庭画面里，取消横跨页面的空心标题框。 */
@@ -7496,9 +7494,9 @@ html[data-elysia-palette="light"] {
   --elysia-edge: #e6d9ea;
   --elysia-side: #f6f1fa;
   --elysia-list-paper: #dcd6e9;
-  --elysia-title-band: linear-gradient(105deg,#b9d9e2,#ded1eb 51%,#f2c9d7);
-  --elysia-side-band: linear-gradient(151deg,#cee3ea,#dcd6e9 51%,#eed7e5);
-  --elysia-paper-rgb: 248 240 248;
+  --elysia-title-band: linear-gradient(105deg,#dce8ea,#eeebf0 54%,#f0e3e8);
+  --elysia-side-band: linear-gradient(165deg,#e8eff0,#efedf2 58%,#f1e9ed);
+  --elysia-paper-rgb: 252 250 249;
   --elysia-code-paper: #f4eff7;
   --elysia-row-ice: 67 148 170;
   --elysia-row-tint-start: 225 241 247;
@@ -7512,9 +7510,9 @@ html[data-elysia-palette="dark"] {
   --elysia-edge: #514759;
   --elysia-side: #282430;
   --elysia-list-paper: #393447;
-  --elysia-title-band: linear-gradient(105deg,#384758,#474057 51%,#5e415a);
-  --elysia-side-band: linear-gradient(151deg,#334353,#393447 54%,#51394d);
-  --elysia-paper-rgb: 51 44 68;
+  --elysia-title-band: linear-gradient(105deg,#26323e,#302f3b 54%,#3c323e);
+  --elysia-side-band: linear-gradient(165deg,#25303a,#292c36 58%,#322e39);
+  --elysia-paper-rgb: 37 39 49;
   --elysia-code-paper: #292536;
   --elysia-row-ice: 180 237 245;
   --elysia-row-tint-start: 54 71 86;
@@ -7530,8 +7528,7 @@ main[data-elysia-surface="home"] {
     rgb(var(--elysia-veil) / .72) 38%, rgb(var(--elysia-veil) / .22) 77%),
     var(--dream-skin-art) !important;
 }
-/* Use the host frame as the sole owner of the material. The nested navigation
-   and optional opaque page-header skin otherwise paint over the band. */
+/* Keep the title band continuous across the host's header sections. */
 [data-elysia-palette] header[data-app-shell-titlebar] {
   color: var(--elysia-foreground);
   background: var(--elysia-title-band);
@@ -7542,15 +7539,36 @@ main[data-elysia-surface="home"] {
 }
 [data-elysia-palette] aside.app-shell-left-panel {
   background: var(--elysia-side-band) left top / 100vw 100dvh fixed no-repeat !important;
+  --app-shell-sidebar-popover-background: var(--elysia-list-paper);
   color: var(--elysia-foreground);
   border-inline-end-color: transparent;
 }
-[data-elysia-palette] aside.app-shell-left-panel [data-slate-sidebar-content].sidebar-navigation {
+/* The floating sidebar paints beyond the collapsed rail. Keep its native
+   background, corner clipping and shadow on the floating surface itself. */
+[data-elysia-palette] aside.app-shell-left-panel [data-slate-sidebar-content].sidebar-navigation:not([class~="bg-(--app-shell-sidebar-popover-background)"]) {
   background: transparent !important;
   border-inline-end-color: transparent;
 }
 [data-elysia-palette] aside.app-shell-left-panel[data-slate-sidebar-peeking="true"] {
   background: var(--elysia-list-paper) !important;
+}
+/* In 26.1120 this decorative strip sits one corner radius beyond the panel
+   and inherits its background. The resize handle is a separate native node. */
+html[data-elysia-palette] aside.app-shell-left-panel:not([data-app-shell-left-panel-appearance="content-surface"])::after {
+  background: transparent !important;
+}
+[data-elysia-palette] aside.app-shell-left-panel
+  [data-app-action-sidebar-thread-row]:not(:hover):not(:focus-within) [data-thread-title][data-marquee-overflowing] {
+  & > span {
+    width: 100%;
+    margin-inline-start: 0;
+    mask-image: none;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  & > span > span, & [data-marquee-content] { display: inline; padding-inline-start: 0; }
+  & [data-marquee-copy] { display: none; }
 }
 [data-elysia-surface] [data-composer-surface-variant] {
   color: var(--elysia-foreground);
@@ -7773,7 +7791,7 @@ html[data-elysia-palette="dark"] {
   background-image: linear-gradient(var(--chat-line), var(--chat-line)),
     linear-gradient(108deg, rgb(var(--elysia-row-tint-start) / var(--elysia-chat-wash)),
       rgb(var(--elysia-row-tint-end) / var(--elysia-chat-wash)));
-  background-size: 3px 100%, 100% 100%;
+  background-size: 2px 60%, 100% 100%;
   background-position: left center, center;
   background-repeat: no-repeat;
 }
@@ -7782,6 +7800,9 @@ html[data-elysia-palette="dark"] {
   --elysia-chat-wash: 1;
   color: var(--elysia-foreground);
   background-color: transparent;
+}
+[data-elysia-palette] .app-shell-left-panel [data-app-action-sidebar-thread-row]:hover:not([data-app-action-sidebar-thread-active="true"]) {
+  --elysia-chat-wash: .45;
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-elysia-palette]:not([data-elysia-still],[data-reduced-motion="true"],[data-dream-performance="active"],[data-dream-power="background"],[data-dream-power="idle"]) .app-shell-left-panel [data-app-action-sidebar-thread-row] {
@@ -7808,20 +7829,20 @@ html[data-elysia-palette="dark"] {
    contains attachments, tool controls and reserved action space. */
 [data-elysia-palette="light"] main[data-elysia-surface="task"] {
   --reply-paper: rgb(var(--elysia-paper-rgb) / calc(.76 + .24 * var(--elysia-reading-paper,.5)));
-  --reply-edge: rgb(114 186 203 / .38);
+  --reply-edge: rgb(106 129 143 / .27);
   --reply-ink: #34465c;
   --ribbon-paper: linear-gradient(100deg,rgb(253 232 245 / .88),rgb(233 245 253 / .73) 72%,rgb(248 242 252 / .40));
   --ribbon-ink: #624e69;
-  --user-paper: linear-gradient(115deg,#fceaf4,rgb(248 236 252 / .92) 68%,#e9f5fd);
+  --user-paper: linear-gradient(115deg,#faeef2,#f4eaf0 70%,#eff0f5);
   background-image: linear-gradient(104deg,rgb(249 250 255 / .72),rgb(253 247 253 / .54) 46%,rgb(251 246 255 / .22)),var(--dream-skin-art) !important;
 }
 [data-elysia-palette="dark"] main[data-elysia-surface="task"] {
   --reply-paper: rgb(var(--elysia-paper-rgb) / calc(.84 + .16 * var(--elysia-reading-paper,.5)));
-  --reply-edge: rgb(154 204 219 / .30);
+  --reply-edge: rgb(188 207 216 / .23);
   --reply-ink: #f7f1f9;
   --ribbon-paper: linear-gradient(105deg,rgb(68 48 72 / .92),rgb(45 48 69 / .88));
   --ribbon-ink: #f1e1f2;
-  --user-paper: linear-gradient(118deg,#523c57,#47384f);
+  --user-paper: linear-gradient(118deg,#493d4d,#403644);
 }
 /* Move the illustration within its painted area independently of the chat column. */
 html[data-elysia-palette] main[data-elysia-surface="task"] {
@@ -7832,7 +7853,7 @@ html[data-elysia-palette] main[data-elysia-surface="task"] {
 [data-elysia-surface="task"] :where(.thread-scroll-container) [data-user-message-bubble]:not(:where(.messaging-root *)) {
   color: var(--elysia-foreground);
   background: var(--user-paper);
-  border-radius: 15px 6px 15px 15px;
+  border-radius: 14px 5px 14px 14px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--elysia-rose) 32%,transparent);
 }
 /* Dot uses this Markdown preset for both speakers and inside its own bubbles. */
@@ -7843,20 +7864,12 @@ html[data-elysia-palette] main[data-elysia-surface="task"] {
   width: fit-content;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 8px 13px 10px;
+  padding: 10px 14px;
   border: 1px solid var(--reply-edge);
-  border-radius: 5px 15px 15px 15px;
+  border-inline-start: 2px solid color-mix(in srgb,var(--elysia-water) 64%,var(--reply-edge));
+  border-radius: 4px 12px 12px 4px;
   background: var(--reply-paper);
   color: var(--reply-ink);
-
-  &::before {
-    content: "✦  CODEX";
-    display: block;
-    margin-bottom: 3px;
-    color: var(--elysia-water);
-    font: 650 9px/1.35 system-ui, sans-serif;
-    letter-spacing: .13em;
-  }
 }
 [data-elysia-surface="task"] :where(.thread-scroll-container) [class~="group/activity-header"]:not(:where(.messaging-root *)) {
   --agent-activity-summary-color: var(--ribbon-ink);
@@ -8192,8 +8205,15 @@ main[data-elysia-surface="task"] .thread-scroll-container {
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes elysia-output-ink { from { opacity: .7; } to { opacity: 1; } }
+@keyframes elysia-bookmark-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @media (prefers-reduced-motion: no-preference) {
   html[data-elysia-palette][data-dream-power="active"]:not([data-reduced-motion="true"],[data-elysia-still],[data-dream-performance="active"]) {
+    & [data-elysia-bookmark-menu]:popover-open {
+      animation: elysia-bookmark-open 160ms cubic-bezier(.2,.7,.25,1);
+    }
     & [data-elysia-pin-petal]::after { animation: elysia-petal-settle 220ms ease-out; }
     & [data-elysia-copy-arrow]::after { display: inline-block; animation: elysia-arrow-tail 160ms ease-out; }
     & .thread-scroll-container [data-ready][aria-hidden="false"] > .min-h-0 > :first-child > :only-child:is(.truncate,.line-clamp-1,.line-clamp-2) {

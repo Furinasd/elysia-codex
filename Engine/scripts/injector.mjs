@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 // Keep the injected runtime version aligned with the workshop bundle.
-const SKIN_VERSION = "3.0.2";
+const SKIN_VERSION = "4.0.0";
 let browser;
 const MAX_ART_BYTES = 16 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;
@@ -1916,6 +1916,10 @@ function inspectWorkshopSurface() {
   const surface = first("main[data-elysia-surface], main[data-elysia-page]");
   const title = first("header[data-app-shell-titlebar]");
   const sidebar = first("aside.app-shell-left-panel");
+  const navigation = sidebar && first("aside.app-shell-left-panel [data-sidebar-navigation-root]");
+  const pane = first("[data-app-shell-surface-backing]");
+  const sidebarEdge = navigation?.getBoundingClientRect().right;
+  const sidebarExtension = sidebar && getComputedStyle(sidebar, "::after");
   const hasBand = node => node ? getComputedStyle(node).backgroundImage.includes("gradient(") : null;
   const thread = surface?.dataset.elysiaSurface === "task" ? surface.querySelector(".thread-scroll-container") : null;
   const paper = (selector) => {
@@ -1936,6 +1940,17 @@ function inspectWorkshopSurface() {
     power: enumValue(root.dataset.dreamPower, ["active", "idle", "background"]),
     titleGradient: hasBand(title),
     sidebarGradient: hasBand(sidebar),
+    sidebarLayout: navigation && surface ? {
+      surfaceGap: Math.round(surface.getBoundingClientRect().left - sidebarEdge),
+      frameGap: pane ? Math.round(pane.getBoundingClientRect().left - sidebarEdge) : null,
+      railOverhang: Math.round(sidebar.getBoundingClientRect().right - sidebarEdge),
+      extensionPainted: sidebarExtension.backgroundImage !== "none" ||
+        sidebarExtension.backgroundColor !== "rgba(0, 0, 0, 0)",
+      rowsOutside: Array.from(navigation.querySelectorAll("[data-app-action-sidebar-thread-row]"))
+        .filter(row => visible(row) && row.getBoundingClientRect().right > sidebarEdge + 1).length,
+      ellipsized: Array.from(navigation.querySelectorAll("[data-thread-title][data-marquee-overflowing] > span"))
+        .filter(node => visible(node) && getComputedStyle(node).textOverflow === "ellipsis").length,
+    } : null,
     artwork: surface ? getComputedStyle(surface).backgroundImage.includes("url(") : null,
     bookmarks: Array.from(document.querySelectorAll("[data-elysia-bookmarks]")).filter(visible).length,
     greetings: Array.from(document.querySelectorAll("[data-elysia-greeting]")).filter(visible).length,
