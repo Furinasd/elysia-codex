@@ -5,7 +5,7 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 INJECTOR="$SCRIPT_DIR/injector.mjs"
 STATE_ROOT="$HOME/Library/Application Support/QingyuThemeStudio"
-SKIN_VERSION="3.0.2"
+SKIN_VERSION="4.0.1"
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
 prepare_runtime() {

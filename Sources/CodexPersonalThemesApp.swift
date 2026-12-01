@@ -732,11 +732,14 @@ struct ContentView: View {
                             .padding(.horizontal, 8).background(previewPaper, in: Capsule())
                     }
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("✦  CODEX").font(.caption2.weight(.bold))
                         Text("代码已整理，可以一起核对改动。").font(.callout)
                         Text("git diff --stat").font(.caption.monospaced())
                     }.padding(10)
                     .background(previewPaper, in: RoundedRectangle(cornerRadius: 9))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Color(hex: previewDark ? "#93bac6" : "#708e9b"))
+                            .frame(width: 2).padding(.vertical, 4)
+                    }
                     Text("和 Codex 一起工作").font(.caption)
                         .padding(.vertical, 5).padding(.horizontal, 10)
                         .background(previewPaper, in: Capsule())
@@ -759,7 +762,7 @@ struct ContentView: View {
 
     private var previewPaper: Color {
         let alpha = previewDark ? 0.84 + model.readingPaper * 0.16 : 0.76 + model.readingPaper * 0.24
-        return Color(hex: previewDark ? "#332c44" : "#f8f0f8")
+        return Color(hex: previewDark ? "#252731" : "#fcfaf9")
             .opacity(systemSolid || model.reduceTransparency ? 1 : alpha)
     }
 

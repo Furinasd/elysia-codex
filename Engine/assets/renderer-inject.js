@@ -125,6 +125,7 @@
   if (previous?.videoUrl) URL.revokeObjectURL(previous.videoUrl);
 
   let videoElement = null;
+  const reducedMotion = videoUrl ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   let performanceModeActive = false;
   let performanceMetrics = null;
   let performanceThread = null;
@@ -674,7 +675,8 @@
     window.addEventListener("focus", onFocus, { passive: true });
     window.addEventListener("blur", onLayoutChange, { passive: true });
     document.addEventListener("visibilitychange", onLayoutChange, { passive: true });
-    document.addEventListener("scroll", onLayoutChange, { capture: true, passive: true });
+    // Capture nested scrollers once inertia settles. Publishing reads layout.
+    document.addEventListener("scrollend", onLayoutChange, { capture: true, passive: true });
     // The main theme observer intentionally disconnects in background mode.
     // Keep only this low-frequency invisible-bridge heartbeat so the overlay
     // retains authoritative power/performance and safe-rectangle state.
@@ -693,7 +695,7 @@
         window.removeEventListener("focus", onFocus);
         window.removeEventListener("blur", onLayoutChange);
         document.removeEventListener("visibilitychange", onLayoutChange);
-        document.removeEventListener("scroll", onLayoutChange, { capture: true });
+        document.removeEventListener("scrollend", onLayoutChange, { capture: true });
         clearInterval(heartbeat);
         channel.close();
       },
@@ -1780,7 +1782,9 @@
       setClass(document.body, "electron-light", true);
     }
     setClass(root, "codex-dream-skin", true);
-    setClass(root, "dream-skin-video-active", Boolean(videoUrl));
+    const videoEnabled = Boolean(videoUrl) && !reducedMotion.matches &&
+      root.dataset.reducedMotion !== "true" && THEME.effects?.reduceMotion !== true;
+    setClass(root, "dream-skin-video-active", videoEnabled);
     setClass(root, "dream-skin-task-background", THEME.effects?.taskBackground === true);
     setClass(root, "dream-skin-particles-enabled", THEME.effects?.particles === true);
     setAttribute(root, SHELL_ATTR, shell);
@@ -1916,7 +1920,6 @@
         videoElement.id = VIDEO_ID;
         videoElement.className = "dream-skin-video-wallpaper";
         videoElement.src = videoUrl;
-        videoElement.autoplay = true;
         videoElement.muted = true;
         videoElement.loop = true;
         videoElement.playsInline = true;
@@ -1934,8 +1937,8 @@
       setStyle(videoElement, "top", "0px");
       setStyle(videoElement, "width", "100%");
       setStyle(videoElement, "height", "100%");
-      setClass(videoElement, "dream-skin-video-home", Boolean(hero));
-      const videoMayPlay = hero && !backgroundModeActive && !idleModeActive;
+      setClass(videoElement, "dream-skin-video-home", Boolean(hero && videoEnabled));
+      const videoMayPlay = hero && videoEnabled && !backgroundModeActive && !idleModeActive;
       if (videoMayPlay && videoElement.paused) videoElement.play().catch(() => {});
       else if (!videoMayPlay && !videoElement.paused) videoElement.pause();
     } else {
@@ -2118,7 +2121,7 @@
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["class", "data-theme", "data-appearance", "data-color-mode"],
+    attributeFilter: ["class", "data-theme", "data-appearance", "data-color-mode", "data-reduced-motion"],
   };
   let observerConnected = false;
   const observePage = () => {
@@ -2213,6 +2216,7 @@
     document.addEventListener("visibilitychange", onVisibilityChange, { passive: true });
     window.addEventListener("focus", onFocus, { passive: true });
     window.addEventListener("blur", onBlur, { passive: true });
+    reducedMotion?.addEventListener("change", scheduleEnsure);
 
     if (backgroundModeActive) {
       disconnectPageObserver();
@@ -2236,6 +2240,7 @@
         };
       },
       destroy() {
+        reducedMotion?.removeEventListener("change", scheduleEnsure);
         quickAppearance?.disconnect();
         stopIdleTimer();
         for (const eventName of activityEvents) {
