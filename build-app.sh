@@ -19,6 +19,8 @@ ICONSET="$BUILD/AppIcon.iconset"
 
 APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Info.plist")"
 APP_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$ROOT/Info.plist")"
+MIN_MACOS="$(/usr/bin/plutil -extract LSMinimumSystemVersion raw "$ROOT/Info.plist")"
+SWIFT_TARGET="$(uname -m)-apple-macosx$MIN_MACOS"
 COMMON_VERSION="$(/usr/bin/sed -n 's/^SKIN_VERSION="\([^"]*\)"$/\1/p' "$ROOT/Engine/scripts/common-macos.sh")"
 INJECTOR_VERSION="$(/usr/bin/sed -n 's/^const SKIN_VERSION = "\([^"]*\)";$/\1/p' "$ROOT/Engine/scripts/injector.mjs")"
 
@@ -66,11 +68,13 @@ printf '正在构建 小小GPT美化工坊 v%s (build %s)\n' "$APP_VERSION" "$AP
 "$ROOT/prepare-art.sh"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-xcrun swiftc -parse-as-library "$ROOT/Sources/CodexPersonalThemesApp.swift" \
+xcrun swiftc -target "$SWIFT_TARGET" -parse-as-library "$ROOT/Sources/CodexPersonalThemesApp.swift" \
   -o "$APP/Contents/MacOS/QingyuThemeStudio" \
   -framework SwiftUI -framework AppKit -framework AVFoundation -O
 cp "$ROOT/Info.plist" "$APP/Contents/Info.plist"
-cp -R "$ROOT/Engine" "$APP/Contents/Resources/Engine"
+# The v1 movie is a source regression fixture. The shipped preset uses v2.
+/usr/bin/rsync -a --exclude=/assets/theme-art/firefly-maid-garden-home-v1.mp4 \
+  "$ROOT/Engine/" "$APP/Contents/Resources/Engine/"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/ASSET_MANIFEST.md" "$APP/Contents/Resources/"
 if [ -f "$ICON_SOURCE" ]; then
   rm -rf "$ICONSET"
@@ -96,7 +100,7 @@ codesign --verify --deep --strict "$APP"
 
 rm -rf "$LAUNCHER"
 mkdir -p "$LAUNCHER/Contents/MacOS" "$LAUNCHER/Contents/Resources"
-xcrun swiftc -parse-as-library "$ROOT/Sources/LaunchThemedCodex.swift" \
+xcrun swiftc -target "$SWIFT_TARGET" -parse-as-library "$ROOT/Sources/LaunchThemedCodex.swift" \
   -o "$LAUNCHER/Contents/MacOS/LaunchThemedCodex" -framework AppKit -O
 cp "$ROOT/LauncherInfo.plist" "$LAUNCHER/Contents/Info.plist"
 if [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
