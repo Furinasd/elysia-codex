@@ -22,7 +22,7 @@ Choose the narrowest applicable path:
 - **Visual change:** update the authoritative CSS and validate every affected surface.
 - **Runtime behavior:** update injection logic with idempotent writes, complete cleanup, and power/performance fallbacks.
 - **Theme or asset addition:** preserve stable IDs, separate product identity from theme identity, and keep the curated-theme model.
-- **Compatibility repair:** verify the official app signature, runtime layout, loopback endpoint, page semantics, and installed package before changing selectors.
+- **Compatibility repair:** verify the official app signature, runtime layout, inherited debugging pipe, page semantics, and installed package before changing selectors.
 - **Release:** run the full static, build, signing, installed-package, and real-page matrix.
 
 Ask for direction only when a missing product choice would materially change the result. Otherwise make a conservative, reversible assumption and state it.
@@ -30,7 +30,7 @@ Ask for direction only when a missing product choice would materially change the
 ## Preserve Architecture Boundaries
 
 - Never modify `/Applications/ChatGPT.app`, its resources, executable, or signature.
-- Connect only through the verified `127.0.0.1` debugging endpoint.
+- The workshop launches the verified official client with `--remote-debugging-pipe` and communicates over inherited anonymous pipes. Keep the debugging transport private to those processes.
 - Fail safely when the official signature, bundled Node runtime, or expected runtime layout is unavailable.
 - Keep `Engine/assets/theme.css` as the sole style authority and synchronize it byte-for-byte to `Engine/assets/dream-skin.css` before delivery.
 - Keep video dynamic on the home page and use static art on task pages.

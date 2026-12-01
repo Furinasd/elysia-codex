@@ -79,6 +79,12 @@
 
 ## 安装
 
+Apple 芯片 Mac 可直接下载编译好的工坊。解压后把两个 App 一起移到同一个文件夹，打开「小小GPT美化工坊」，选择主题并点击「应用主题」。以后可用旁边的「美化版 Codex」启动。[下载 4.0.1（macOS 14+，Apple 芯片）](https://github.com/Furinasd/elysia-codex/releases/download/v4.0.1/elysia-codex-4.0.1-macOS-arm64.zip)
+
+下载版使用项目的自签名证书，未经 Apple 公证。首次打开时 macOS 可能提示无法验证开发者。可在发布页核对压缩包的 SHA-256，并参考 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445)。
+
+### 从源码构建
+
 ```bash
 git clone https://github.com/Furinasd/elysia-codex.git
 cd elysia-codex
