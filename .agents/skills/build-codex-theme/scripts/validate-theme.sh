@@ -96,9 +96,11 @@ fi
 # The broker now owns inherited anonymous descriptors for the official child.
 "$NODE_BIN" --check "$REPO_ROOT/Engine/scripts/cdp-pipe.mjs"
 "$NODE_BIN" --check "$REPO_ROOT/Engine/scripts/session-control.mjs"
-/usr/bin/grep -F -- '--remote-debugging-pipe' "$REPO_ROOT/Engine/scripts/cdp-pipe.mjs" >/dev/null
+/usr/bin/grep -F -- 'spawn(helper, ["--launch", executable]' "$REPO_ROOT/Engine/scripts/cdp-pipe.mjs" >/dev/null
+/usr/bin/grep -F -- '--remote-debugging-pipe' "$REPO_ROOT/Sources/CodexProcess.m" >/dev/null
+/usr/bin/grep -F 'responsibility_spawnattrs_setdisclaim(&attributes, 1)' "$REPO_ROOT/Sources/CodexProcess.m" >/dev/null
 /usr/bin/grep -F -- '"$NODE" --disable-sigusr1 "$INJECTOR" --pipe-owner' "$REPO_ROOT/Engine/scripts/start-private-theme.sh" >/dev/null
-if /usr/bin/grep -E -- '^[[:space:]]*--remote-debugging-port|--remote-debugging-address=|ws://127\.0\.0\.1|http://127\.0\.0\.1' "$REPO_ROOT"/Engine/scripts/*; then
+if /usr/bin/grep -E -- '^[[:space:]]*--remote-debugging-port|--remote-debugging-address=|ws://127\.0\.0\.1|http://127\.0\.0\.1' "$REPO_ROOT"/Engine/scripts/* "$REPO_ROOT/Sources/CodexProcess.m"; then
   echo "The release engine must use a private pipe for debugging." >&2
   exit 1
 fi

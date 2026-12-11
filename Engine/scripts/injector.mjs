@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 // Keep the injected runtime version aligned with the workshop bundle.
-const SKIN_VERSION = "4.0.1";
+const SKIN_VERSION = "4.0.2";
 let browser;
 const MAX_ART_BYTES = 16 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;
@@ -1921,7 +1921,8 @@ function inspectWorkshopSurface() {
   const sidebarEdge = navigation?.getBoundingClientRect().right;
   const sidebarExtension = sidebar && getComputedStyle(sidebar, "::after");
   const hasBand = node => node ? getComputedStyle(node).backgroundImage.includes("gradient(") : null;
-  const thread = surface?.dataset.elysiaSurface === "task" ? surface.querySelector(".thread-scroll-container") : null;
+  const thread = surface?.dataset.elysiaSurface === "task"
+    ? [...surface.querySelectorAll(".thread-scroll-container")].find(visible) : null;
   const paper = (selector) => {
     let seen = 0, painted = 0;
     for (const item of thread?.querySelectorAll(selector) ?? []) {
@@ -2128,7 +2129,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", "-R=" + requirement, bundle]);
     const name = execFileSync("/usr/bin/plutil", ["-extract", "CFBundleExecutable", "raw", "-o", "-", path.join(bundle,"Contents/Info.plist")], {encoding:"utf8"}).trim();
     if (value !== path.join(bundle, "Contents/MacOS", name)) throw new Error("Unsupported official executable");
-    await runWorkshop(() => new BrowserPipe(value, [], {HOME: os.homedir(), PATH: "/usr/bin:/bin:/usr/sbin:/sbin", LANG: process.env.LANG || "en_US.UTF-8"}));
+    await runWorkshop(() => new BrowserPipe(value, {HOME: os.homedir(), PATH: "/usr/bin:/bin:/usr/sbin:/sbin", LANG: process.env.LANG || "en_US.UTF-8"}));
   } else if (command === "--request" && value && !dir) {
     await request(value);
   } else if (command === "--wait-start" && value && !dir) {

@@ -597,6 +597,31 @@ final class ThemeModel: ObservableObject {
         try preferenceData.write(to: supportURL.appendingPathComponent("preferences.json"), options: .atomic)
     }
 
+    private func confirmRestart(onSuccess: (@MainActor () -> Void)?) {
+        let alert = NSAlert()
+        alert.messageText = "重启 Codex 并应用主题？"
+        alert.informativeText = "请先保存工作。重启后，文件访问等权限由官方客户端申请。"
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: "重启并应用")
+        guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else {
+            isBusy = false
+            status = "请打开工坊窗口后重新应用主题"
+            return
+        }
+        status = "等待确认重启 Codex"
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        alert.beginSheetModal(for: window) { response in
+            self.isBusy = false
+            guard response == .alertSecondButtonReturn else {
+                self.status = "已取消重启"
+                return
+            }
+            self.run(script: "start-private-theme.sh", arguments: ["--restart-existing"],
+                     running: "正在重启并应用主题…", onSuccess: onSuccess)
+        }
+    }
+
     private func run(script: String, arguments: [String], running: String, onSuccess: (@MainActor () -> Void)? = nil) {
         guard !isBusy else { return }
         let scriptURL = engineURL.appendingPathComponent("scripts/\(script)")
@@ -622,6 +647,10 @@ final class ThemeModel: ObservableObject {
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             Task { @MainActor in
+                if process.terminationStatus == 75 && arguments == ["--prompt-restart"] {
+                    self?.confirmRestart(onSuccess: onSuccess)
+                    return
+                }
                 self?.isBusy = false
                 if process.terminationStatus == 0 {
                     onSuccess?()

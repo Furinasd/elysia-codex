@@ -1735,7 +1735,9 @@
     const shellMain = findShellMain();
     const productMode = detectProductMode();
     const homeLayout = shellMain?.querySelector('[class~="group/home-composer-layout"]');
-    const thread = shellMain?.querySelector('.thread-scroll-container');
+    // Codex keeps previous conversations mounted but hidden when switching tabs.
+    const thread = shellMain && [...shellMain.querySelectorAll(".thread-scroll-container")]
+      .find(node => node.checkVisibility() && node.clientHeight > 0);
     const recognizedProduct = productMode === "codex" || productMode === "chatgpt";
     const settingsOpen = [...document.querySelectorAll('nav[aria-label="设置"],nav[aria-label="Settings"]')]
       .some(nav => nav.checkVisibility());

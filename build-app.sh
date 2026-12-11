@@ -67,7 +67,12 @@ printf '正在构建 小小GPT美化工坊 v%s (build %s)\n' "$APP_VERSION" "$AP
 
 "$ROOT/prepare-art.sh"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
+HELPER="$APP/Contents/Helpers/CodexProcess"
+xcrun clang -target "$SWIFT_TARGET" -fobjc-arc -Wall -O2 "$ROOT/Sources/CodexProcess.m" \
+  -framework AppKit -framework Security -o "$HELPER"
+codesign --force --sign "$SIGNER" --identifier com.rubiadragon.qingyu-theme-studio.process "$HELPER"
+codesign --verify --strict "$HELPER"
 xcrun swiftc -target "$SWIFT_TARGET" -parse-as-library "$ROOT/Sources/CodexPersonalThemesApp.swift" \
   -o "$APP/Contents/MacOS/QingyuThemeStudio" \
   -framework SwiftUI -framework AppKit -framework AVFoundation -O
