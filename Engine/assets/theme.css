@@ -1324,11 +1324,11 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
 html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [cmdk-item],
 html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [data-radix-collection-item] { border-radius: 11px !important; }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="menuitem"]:hover,
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="menuitem"]:not(:where([data-reasoning-slider])):hover,
 html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="option"]:hover,
 html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="option"][aria-selected="true"],
 html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [cmdk-item][data-selected="true"],
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [data-radix-collection-item]:hover {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [data-radix-collection-item]:not(:where([data-reasoning-slider], [data-reasoning-slider] [role="slider"])):hover {
   color: #bd4f89 !important;
   background: linear-gradient(100deg, rgba(101, 200, 220, .13), rgba(237, 108, 172, .11)) !important;
 }
@@ -2198,7 +2198,7 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
   color: #d65390 !important;
 }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]):is(:hover, :focus, [aria-selected="true"], [data-highlighted]) {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]):not(:where([data-reasoning-slider])):is(:hover, :focus, [aria-selected="true"], [data-highlighted]) {
   color: #b94680 !important;
   background: linear-gradient(100deg, rgba(101, 200, 220, .15), rgba(237, 108, 172, .13)) !important;
 }
@@ -4961,7 +4961,7 @@ html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] :is(
   [role="menuitemcheckbox"],
   [role="menuitemradio"],
   [role="option"]
-):is(:hover, :focus, [aria-selected="true"], [data-highlighted]) {
+):not(:where([data-reasoning-slider])):is(:hover, :focus, [aria-selected="true"], [data-highlighted]) {
   background: linear-gradient(90deg, rgba(90, 187, 181, .19), rgba(121, 185, 214, .12)) !important;
   color: #24555a !important;
 }
@@ -5671,7 +5671,7 @@ html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
 }
 
 html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
-  :is([role="menuitem"], [role="option"]):is(:hover, :focus, [data-highlighted], [aria-selected="true"]) {
+  :is([role="menuitem"], [role="option"]):not(:where([data-reasoning-slider])):is(:hover, :focus, [data-highlighted], [aria-selected="true"]) {
   color: #256d69 !important;
   background: linear-gradient(90deg, rgba(210, 241, 234, .78), rgba(221, 239, 247, .70), rgba(248, 240, 215, .57)) !important;
 }
@@ -7923,7 +7923,8 @@ main[data-elysia-surface="task"] .thread-scroll-container {
   border: 1px solid var(--elysia-rule);
   box-shadow: 0 8px 24px rgb(35 20 60 / .17);
 }
-[data-elysia-palette] :is([role="menuitem"],[role="option"])[data-highlighted] {
+/* The reasoning menu item sits over its track. A row highlight hides the native fill. */
+[data-elysia-palette] :is([role="menuitem"],[role="option"]):not(:where([data-reasoning-slider]))[data-highlighted] {
   color: var(--elysia-foreground);
   background-color: var(--elysia-frost);
 }
@@ -8471,8 +8472,12 @@ html[data-dream-theme="elysia-origin"][data-ely-paper] {
     border-color: var(--ely-rule);
     box-shadow: 0 7px 24px var(--ely-shadow);
   }
-  & :is([role="menuitem"], [role="option"], [role="menuitemradio"], [role="menuitemcheckbox"])[data-highlighted] {
+  & :is([role="menuitem"], [role="option"], [role="menuitemradio"], [role="menuitemcheckbox"]):not(:where([data-reasoning-slider]))[data-highlighted] {
     background: var(--ely-tint);
+  }
+  /* The app's light/dark mode can differ from the workshop's paper. */
+  & [data-reasoning-slider] [data-locked="false"][data-selected="false"] {
+    background-color: var(--ely-sub);
   }
   & main[data-elysia-page] {
     background: var(--ely-paper);
