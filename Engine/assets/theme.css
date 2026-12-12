@@ -7557,8 +7557,11 @@ main[data-elysia-surface="home"] {
 html[data-elysia-palette] aside.app-shell-left-panel:not([data-app-shell-left-panel-appearance="content-surface"])::after {
   background: transparent !important;
 }
+/* The host computes overflow from the track we style. Selecting on that
+   measurement toggles the track between inline and flex every other frame.
+   Use the stable title marker and return layout to the host on hover/focus. */
 [data-elysia-palette] aside.app-shell-left-panel
-  [data-app-action-sidebar-thread-row]:not(:hover):not(:focus-within) [data-thread-title][data-marquee-overflowing] {
+  [data-app-action-sidebar-thread-row]:not(:hover):not(:focus-within) [data-thread-title][data-marquee-text] {
   & > span {
     width: 100%;
     margin-inline-start: 0;
@@ -8241,3 +8244,730 @@ html[data-elysia-solid] main[data-elysia-surface="task"] {
   }
   [data-elysia-palette] :focus-visible { outline: 2px solid currentColor; }
 }
+/* Elysia 5 · shared paper surfaces. The app owns all scrolling, hit targets,
+   focus, notifications, syntax colours and terminal rendering. */
+html[data-dream-theme="elysia-origin"][data-ely-paper] {
+  color-scheme: light;
+  &[data-ely-paper="ink"] { color-scheme: dark; }
+
+  /* Bridge the existing bookmark, sidebar and reading controls to one palette. */
+  --elysia-foreground: var(--ely-ink);
+  --elysia-hint: var(--ely-sub);
+  --elysia-note: var(--ely-text);
+  --elysia-edge: var(--ely-edge);
+  --elysia-rule: var(--ely-rule);
+  --elysia-rose: var(--ely-tone);
+  --elysia-water: var(--ely-tone);
+  --elysia-frost: var(--ely-tint);
+  --elysia-petal: var(--ely-soft);
+  --elysia-card: var(--ely-card);
+  --elysia-panel: var(--ely-field);
+  --elysia-side: var(--ely-fold);
+  --elysia-code-paper: var(--ely-fold);
+  --elysia-list-paper: var(--ely-fold);
+  --elysia-title-band: var(--ely-paper);
+  --elysia-side-band: var(--ely-fold);
+
+  /* Set neutral text and matching surfaces together. Keep warning, error,
+     success, diff and highlighter colours under the native component's control. */
+  & :is(header[data-app-shell-titlebar], aside.app-shell-left-panel,
+        [data-app-navigation-rail], main[data-elysia-page], main[data-elysia-surface],
+        [data-composer-surface-variant], .composer-surface-chrome,
+        [role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"],
+        [data-summary-panel-variant="summary"]) {
+    --color-text: var(--ely-ink);
+    --color-text-default: var(--ely-ink);
+    --color-text-emphasis: var(--ely-ink);
+    --color-text-primary: var(--ely-ink);
+    --color-text-secondary: var(--ely-text);
+    --color-text-tertiary: var(--ely-sub);
+    --color-text-accent: var(--ely-tone);
+    --color-text-accent-hover: var(--ely-strong);
+    --color-text-toolbar-action: var(--ely-text);
+    --color-token-foreground: var(--ely-ink);
+    --color-token-icon-foreground: var(--ely-text);
+    --color-token-text-primary: var(--ely-ink);
+    --color-token-text-secondary: var(--ely-text);
+    --color-token-text-tertiary: var(--ely-sub);
+    --color-token-text-link-foreground: var(--ely-tone);
+    --color-token-text-link-active-foreground: var(--ely-strong);
+    --color-surface-canvas: var(--ely-paper);
+    --color-surface: var(--ely-paper);
+    --color-surface-secondary: var(--ely-fold);
+    --color-surface-tertiary: var(--ely-tint);
+    --color-surface-elevated: var(--ely-field);
+    --color-surface-elevated-secondary: var(--ely-card);
+    --color-surface-card: var(--ely-card);
+    --color-token-main-surface-primary: var(--ely-paper);
+    --color-token-bg-primary: var(--ely-paper);
+    --color-background-primary-solid: var(--ely-tone);
+    --color-background-primary-solid-hover: var(--ely-strong);
+    --color-text-primary-solid: var(--ely-on);
+    --color-background-primary-ghost-hover: var(--ely-tint);
+    --color-background-secondary-ghost-hover: var(--ely-tint);
+    --color-background-secondary-ghost-active: var(--ely-soft);
+    --color-token-interactive-bg-secondary-hover: var(--ely-tint);
+    --color-token-interactive-bg-secondary-selected: var(--ely-soft);
+    --color-token-input-foreground: var(--ely-ink);
+    --color-token-input-background: var(--ely-field);
+    --color-token-input-placeholder-foreground: var(--ely-sub);
+    --color-token-input-border: var(--ely-edge);
+    --color-border: var(--ely-rule);
+    --color-border-subtle: var(--ely-rule);
+    --color-border-strong: var(--ely-edge);
+    --color-token-border: var(--ely-rule);
+    --color-token-border-default: var(--ely-rule);
+    --color-background-text-selection: color-mix(in srgb, var(--ely-tone) 24%, var(--ely-paper));
+    color: var(--ely-ink);
+  }
+
+  /* A single fold for the navigation region. Keep the host's transparent
+     overhang and marquee truncation rules intact. */
+  & :is(aside.app-shell-left-panel, [data-app-navigation-rail]) {
+    --color-surface: var(--ely-fold);
+    --color-surface-canvas: var(--ely-fold);
+    --color-token-side-bar-background: var(--ely-fold);
+    --app-shell-sidebar-popover-background: var(--ely-fold);
+    --color-token-list-active-selection-foreground: var(--ely-strong);
+    --color-token-list-active-selection-background: var(--ely-soft);
+    background: var(--ely-fold) !important;
+    color: var(--ely-text);
+    box-shadow: inset -1px 0 var(--ely-rule);
+  }
+  & aside.app-shell-left-panel [class~="@container/navigation-header"] > button:first-of-type {
+    color: var(--ely-ink);
+    background: transparent;
+    box-shadow: none;
+  }
+  & aside.app-shell-left-panel [data-app-action-sidebar-thread-row] {
+    background-image: none;
+    background-color: transparent;
+    border-radius: 8px;
+    color: var(--ely-text);
+  }
+  & aside.app-shell-left-panel [data-app-action-sidebar-thread-row]:hover {
+    background-color: var(--ely-tint);
+  }
+  & aside.app-shell-left-panel :is([data-app-action-sidebar-thread-row][data-app-action-sidebar-thread-active="true"],
+     .sidebar-item[aria-selected="true"], .sidebar-item[aria-current="page"], button[aria-current="page"]),
+  & [data-app-navigation-rail] [aria-current="page"],
+  & nav:is([aria-label="设置"],[aria-label="Settings"]) button[aria-current="page"] {
+    --color-text: var(--ely-strong);
+    --color-text-primary: var(--ely-strong);
+    background: var(--ely-soft);
+    box-shadow: none;
+    color: var(--ely-strong);
+    font-weight: 550;
+  }
+  & header[data-app-shell-titlebar] {
+    background: var(--ely-paper);
+    border-block-end-color: transparent;
+    color: var(--ely-text);
+  }
+  & header[data-app-shell-titlebar] :is([data-app-shell-main-titlebar],[data-app-shell-page-header]) {
+    background: transparent;
+  }
+  & [data-app-shell-main-titlebar]::before,
+  & [data-dream-copy-role$="-heading"]::after { content: none; }
+  & [data-elysia-surface="home"] [data-composer-utility-rail][data-composer-rail-item],
+  & [data-app-shell-tab-strip-controller] { background: var(--ely-paper); }
+
+  /* Keep the sticky footer and its hit region untouched. Recent clients paint
+     a second surface via CSS variables on the inner composer. */
+  & :is([data-composer-surface-variant], .composer-surface-chrome) {
+    --color-background-composer-primary: var(--ely-tone);
+    --color-text-composer-primary: var(--ely-on);
+    --color-background-composer-action-bar: var(--ely-field);
+    --color-background-composer-surface: var(--ely-field);
+    --composer-layout-surface-background: var(--ely-field);
+    --composer-layout-surface-fill: var(--ely-field);
+    --composer-layout-surface-shadow: none;
+    --composer-layout-surface-backdrop-filter: none;
+    --composer-reply-background: var(--ely-fold);
+    --composer-border-radius: 19px;
+    --ely-field-line: var(--ely-edge);
+    --ely-field-depth: 0 6px 20px var(--ely-shadow), 0 1px 3px var(--ely-shadow);
+    background: var(--ely-field) !important;
+    border-color: transparent;
+    border-radius: 19px;
+    box-shadow: inset 0 0 0 1px var(--ely-field-line), var(--ely-field-depth);
+    backdrop-filter: none;
+    &:focus-within {
+      --ely-field-line: var(--ely-tone);
+      outline: 1px solid var(--ely-tone);
+      outline-offset: -1px;
+    }
+    & :is(.ProseMirror, [data-codex-composer="true"], textarea) {
+      color: var(--ely-ink) !important;
+      caret-color: var(--ely-tone);
+    }
+    & :is([data-composer-navigation-target],[data-dictation-button]) {
+      color: var(--ely-text);
+      background: transparent;
+      &:hover { background: var(--ely-tint); color: var(--ely-tone); }
+    }
+    & :is([data-composer-voice-start],[data-testid="send-button"],[data-testid="stop-button"]) {
+      color: var(--ely-on);
+      background: var(--ely-tone);
+      &:enabled:hover { background: var(--ely-strong); }
+    }
+  }
+
+  & main[data-elysia-surface="task"] {
+    --ely-reading-opacity: calc(88% + 12% * var(--elysia-reading-paper, .5));
+    --reply-paper: color-mix(in srgb, var(--ely-paper) var(--ely-reading-opacity), transparent);
+    --reply-ink: var(--ely-ink);
+    --reply-edge: var(--ely-rule);
+    --user-paper: var(--ely-fold);
+    --ribbon-paper: var(--reply-paper);
+    --ribbon-ink: var(--ely-text);
+    --elysia-meta-paper: var(--reply-paper);
+    --elysia-meta-ink: var(--ely-sub);
+    --elysia-section-ink: var(--ely-tone);
+    --color-text-user-message: var(--ely-ink);
+    --color-background-user-message: var(--ely-fold);
+    --color-background-user-message-compact: var(--ely-fold);
+    --color-text-prose: var(--ely-ink);
+    --color-background-execution-output: var(--ely-fold);
+    --color-token-text-preformat-foreground: var(--ely-strong);
+    & .thread-scroll-container {
+      scrollbar-color: var(--ely-edge) transparent;
+      & [data-user-message-bubble]:not(:where(.messaging-root *)) {
+        background: var(--user-paper);
+        border-radius: 17px 17px 4px 17px;
+        box-shadow: none;
+        line-height: 1.75;
+      }
+      & [data-markdown-text-style="assistant-message"]:not(:empty):not(:where(
+        .messaging-root *, [data-user-message-bubble] *, [data-markdown-text-style="assistant-message"] *
+      )) {
+        border: 0;
+        border-radius: 10px;
+        background: var(--reply-paper);
+        color: var(--reply-ink);
+        line-height: 1.85;
+      }
+      & [data-markdown-text-style]:not(:where(.messaging-root *)) {
+        & :is(pre, table, th) {
+          background-color: var(--ely-fold);
+          border-color: var(--ely-rule);
+        }
+        & :not(pre) > code { color: var(--ely-strong); background-color: var(--ely-tint); }
+        & a { color: var(--ely-tone); }
+      }
+    }
+  }
+
+  /* Radix gives the host summary panel a transparent positioning wrapper. */
+  & :is([role="menu"], [role="listbox"], [role="tooltip"],
+        [role="dialog"]:not(:has([data-pip-obstacle="thread-summary-panel-popover"],[data-summary-panel-variant="summary"])),
+        [data-summary-panel-variant="summary"], [data-elysia-bookmark-menu]:popover-open) {
+    --color-surface: var(--ely-field);
+    --color-token-menu-background: var(--ely-field);
+    --color-token-menu-border: var(--ely-rule);
+    --color-text-tooltip: var(--ely-ink);
+    background: var(--ely-field);
+    color: var(--ely-ink);
+    border-color: var(--ely-rule);
+    box-shadow: 0 7px 24px var(--ely-shadow);
+  }
+  & :is([role="menuitem"], [role="option"], [role="menuitemradio"], [role="menuitemcheckbox"])[data-highlighted] {
+    background: var(--ely-tint);
+  }
+  & main[data-elysia-page] {
+    background: var(--ely-paper);
+    & :is(h1,h2) { color: var(--ely-ink); }
+    & [role="switch"][aria-checked="true"] > span.rounded-full[data-state="checked"] {
+      background: var(--ely-tone);
+    }
+  }
+  & :is([data-elysia-bookmarks], [data-elysia-bookmark-menu] strong) { color: var(--ely-tone); }
+  &[data-elysia-solid] main[data-elysia-surface="task"] { --ely-reading-opacity: 100%; }
+  &[data-dream-performance="active"] :is([data-composer-surface-variant],.composer-surface-chrome),
+  &:is([data-dream-power="background"],[data-dream-power="idle"]) :is([data-composer-surface-variant],.composer-surface-chrome) {
+    --ely-field-depth: 0 0 transparent;
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    & main[data-elysia-surface="task"] { --ely-reading-opacity: 100%; }
+  }
+  @media (prefers-contrast: more) {
+    & :is(header[data-app-shell-titlebar],aside.app-shell-left-panel) { border-color: currentColor; }
+    & :focus-visible { outline: 2px solid currentColor; }
+  }
+}
+/* Elysia 5 · the studio follows the host unless a specific sheet is chosen. */
+:root[data-ely-paper] {
+  --ely-serif:"Songti SC","STSong",serif;
+  --ely-hand:ElyLetter,"Snell Roundhand",cursive;
+  --ely-paper:#fff;--ely-fold:#f9f4ea;--ely-card:#fffcf6;--ely-field:#fffdf9;
+  --ely-ink:#332622;--ely-text:#544744;--ely-sub:#73635a;--ely-rule:#dfd5c6;--ely-edge:#cbbba8;
+  --ely-tone:#8c263a;--ely-strong:#752035;--ely-soft:#f1e2d9;--ely-tint:#fcf3ed;--ely-on:#fffbf7;
+  --ely-shadow:#54332116;--ely-petal:#ac2943;
+}
+:root[data-ely-paper=blush] {
+  --ely-fold:#fdfafb;--ely-card:#fff;--ely-field:#fff;
+  --ely-ink:#39282e;--ely-text:#604852;--ely-sub:#826773;--ely-rule:#eadde2;--ely-edge:#e1c8d2;
+  --ely-tone:#b13d69;--ely-strong:#963155;--ely-soft:#fbe6ee;--ely-tint:#fdf4f7;--ely-petal:#ec85ac;
+  --ely-shadow:#ad6f891a;
+}
+:root[data-ely-paper=ink] {
+  --ely-paper:#1b111e;--ely-fold:#221822;--ely-card:#30222e;--ely-field:#2d202c;
+  --ely-ink:#ffefe8;--ely-text:#e8d5d6;--ely-sub:#c1abb1;--ely-edge:#755361;--ely-rule:#49323f;
+  --ely-tone:#ffb3b9;--ely-strong:#ffdcce;--ely-soft:#462c38;--ely-tint:#38212f;--ely-on:#3c1624;
+  --ely-petal:#fc94ae;--ely-shadow:#08040d40;
+}
+:root[data-ely-paper] {
+  & :is(#ely-controls,#ely-options,.ely-greeting,[data-ely-action]) {
+    -webkit-app-region:no-drag;
+    font: 13px/1.4 "PingFang SC",system-ui,sans-serif;
+    color:var(--ely-text);
+  }
+  & :is(#ely-controls,#ely-options,.ely-greeting) button, & main > [data-ely-action] {
+    cursor:pointer; display:inline-flex;align-items:center;justify-content:center; gap:6px;
+    color:inherit; border-radius:8px; background:transparent; border:0; padding:6px; white-space:nowrap;
+    &:hover {background:var(--ely-soft);color:var(--ely-strong)}
+    &:focus-visible {outline:2px solid var(--ely-tone);outline-offset:1px}
+  }
+  & [data-ely-action] svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  & #ely-controls {display:flex;align-items:center;gap:3px;position:fixed;z-index:39;
+    & button{height:30px;min-width:30px;color:var(--ely-text)}
+    & button[aria-pressed=true] {background:var(--ely-soft);color:var(--ely-tone)}
+    & [data-ely-action=menu]{background:var(--ely-tint);border:1px solid var(--ely-rule);border-radius:18px;color:var(--ely-tone);font:550 12px system-ui;padding-inline:10px}
+    & [data-ely-action=menu] svg:last-of-type{width:12px}
+    &[hidden],& [hidden],&.ely-mini button:not([data-ely-action=menu]),&.ely-mini :is(span,svg:last-child){display:none}
+    &.ely-mini [data-ely-action=menu]{padding:5px}
+  }
+  & #ely-options {
+    position:fixed;margin:0;inset:auto;width:min(364px,95vw);max-height:calc(100dvh - 70px);padding:18px;
+    overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--ely-field);
+    color:var(--ely-ink);box-shadow:0 14px 44px var(--ely-shadow),0 2px 8px var(--ely-shadow);
+    border:1px solid var(--ely-rule);border-radius:18px;
+    &::backdrop{background:transparent}
+    & .ely-head,& .ely-foot,& .ely-tabs,& .ely-group,& .ely-audition,& label,& .ely-sample,& .ely-picks{display:flex;align-items:center;gap:6px;justify-content:space-between}
+    & .ely-head b{font:600 21px var(--ely-serif)}
+    & .ely-head button,& .ely-foot button{font-size:12px;color:var(--ely-sub)}
+    & .ely-tabs{border-bottom:1px solid var(--ely-rule);margin:9px 0}
+    & .ely-tabs button{border-bottom:2px solid transparent;padding:10px 4px;border-radius:0}
+    & .ely-tabs button[aria-pressed=true]{border-color:var(--ely-tone);color:var(--ely-tone);font-weight:600}
+    & .ely-caption{font:12px/1.6 system-ui;color:var(--ely-sub);margin:12px 0 7px}
+    & .ely-group{padding:3px;border-radius:11px;background:var(--ely-fold);border:1px solid var(--ely-rule);margin:4px 0 10px}
+    & .ely-group button{flex:1;font-size:12px}
+    & .ely-group button[aria-pressed=true]{background:var(--ely-paper);color:var(--ely-tone);font-weight:600;box-shadow:0 1px 3px var(--ely-shadow)}
+    & button.ely-toggle{width:100%;justify-content:space-between;gap:9px;padding:9px 2px}
+    & .ely-toggle i{display:block;border-radius:11px;width:32px;height:18px;padding:3px;background:var(--ely-edge)}
+    & .ely-toggle i::before{display:block;content:"";width:12px;height:12px;border-radius:50%;background:var(--ely-paper)}
+    & .ely-toggle[aria-checked=true] i{background:var(--ely-tone)}
+    & .ely-toggle[aria-checked=true] i::before{margin-left:14px}
+    & .ely-picks{gap:12px}
+    & .ely-picks button{padding:0 0 6px;flex:1;flex-direction:column;overflow:hidden;border:1px solid var(--ely-rule)}
+    & .ely-picks button[aria-pressed=true]{color:var(--ely-tone);border-color:currentColor;background:var(--ely-tint)}
+    & .ely-picks img{width:100%;height:min(13dvh,104px);object-fit:cover;object-position:center 15%}
+    & .ely-sample .ely-toggle{width:auto}
+    & .ely-sample span{flex:1;font-size:12px;color:var(--ely-sub)}
+    & .ely-sample button.ely-row,& .ely-audition button{font-size:12px;color:var(--ely-tone);border:1px solid var(--ely-rule)}
+    & .ely-audition button{flex:1}
+    & label{padding:13px 0}
+    & input{accent-color:var(--ely-tone);flex:1}
+    & .ely-foot{margin-top:12px;border-top:1px solid var(--ely-rule);padding-top:12px}
+    & .ely-foot button:last-child{background:var(--ely-tone);color:var(--ely-on);padding:8px 17px}
+  }
+  & main[data-elysia-surface]{background:var(--ely-paper)!important;isolation:isolate}
+  & main[data-elysia-surface]>.ely-portrait{
+    position:absolute;pointer-events:none;right:0;bottom:0;top:0;width:52%;background-size:cover;
+    background-position:38% top;background-repeat:no-repeat;z-index:-1;
+    mask-image:linear-gradient(to right,transparent,#000 25%);
+  }
+  &[data-ely-paper=ink][data-ely-focus="0"] main[data-elysia-surface=home]{
+    background:radial-gradient(ellipse 70% 61% at 45% 58%,#341a29,#221420 67%,var(--ely-paper))!important;
+  }
+  &:not(.dream-skin-task-background) main[data-elysia-surface=task]>.ely-portrait {display:none}
+  &[data-ely-focus="1"] main[data-elysia-surface=task] [data-markdown-text-style="assistant-message"] {background:var(--ely-paper)}
+  & main[data-elysia-surface=home]>[data-ely-action]{position:absolute;z-index:4;color:var(--ely-tone)}
+  & main>[data-ely-action=letter] {left:5%;bottom:3%;font-size:12px;gap:9px}
+  & main>[data-ely-action=letter] img{width:37px;height:37px}
+  & main>[data-ely-action=art] {right:18px;bottom:17px;border-radius:50%;height:34px;width:34px;background:var(--ely-field);border:1px solid var(--ely-rule)}
+  & .ely-greeting{position:relative;margin:0;z-index:1;width:100%;text-align:left}
+  & .ely-address{font:400 clamp(44px,5vw,87px)/1.13 var(--ely-hand);width:max-content;color:var(--ely-tone);transform:rotate(-4deg);transform-origin:left;padding:10px 8px 4px 0}
+  &[data-ely-paper=ink] .ely-address {background:linear-gradient(120deg,#ffcbaa,#ffb1b9 43%,#ffd8c0 64%,#ea8f9e);background-clip:text;-webkit-text-fill-color:transparent}
+  & .ely-hello{color:var(--ely-ink);font:600 clamp(25px,2.7vw,50px)/1.4 var(--ely-serif);letter-spacing:.035em;display:flex;gap:12px;align-items:center;white-space:nowrap}
+  & :is(#ely-controls,.ely-greeting) .ely-hello button{background:var(--ely-card);border:1px solid var(--ely-rule);padding:5px 12px;border-radius:20px;color:var(--ely-tone)}
+  & .ely-hello button svg{width:22px;stroke-width:2}
+  &[data-ely-playing="0"] .ely-hello button {background:var(--ely-tone);color:var(--ely-on)}
+  & :is(#ely-controls,.ely-greeting) button[data-ely-action=next]{font:400 clamp(13px,1.05vw,18px)/1.6 system-ui;color:var(--ely-sub);margin-top:7px;padding:0}
+  & main[data-elysia-surface=home] [class~="group/home-composer-layout"]:has(.ely-greeting) {
+    max-width:max(49%,min(100%,442px));margin-left:clamp(0px,calc(100% - 442px),5.1%);padding-block:48px 9vh;justify-content:safe center;overflow-y:auto;scrollbar-width:thin;
+    & [class^=Greeting-]{flex:0 0 auto;min-height:0;padding:0 0 12px;align-items:center}
+    & [class^=Greeting-] >div>div{padding-inline:18px;flex-direction:column;gap:0}
+    & [class^=Greeting-] >div>div>div:first-child{min-height:0}
+    & [class^=Greeting-] >div>div>div:last-child{margin:0;position:static;width:100%}
+    & [class^=Greeting-],& [class^=Greeting-] > div > div {position:static}
+    & [class^=Greeting-] [class~="size-14"] {position:absolute;left:1px;top:1px;scale:.43;color:var(--ely-tone);opacity:.85}
+    & [data-feature="game-source"] {position:absolute;top:16px;left:51px;width:calc(100% - 70px);font:450 13px/26px system-ui;color:var(--ely-sub);justify-content:flex-start;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    & [data-feature="game-source"] [class~="group/title"]:has(button){font-size:0;line-height:0}
+    & [data-feature="game-source"] [class~="group/title"] button{font:500 13px/26px system-ui;vertical-align:middle;color:var(--ely-text)}
+    & [data-feature="game-source"] button::after{content:"⌄";margin-left:.6em;color:var(--ely-tone)}
+    & [data-feature="game-source"] button {max-width:17em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    & [class^=Greeting-] [class~="gap-6"] {gap:6px}
+    & [class^=ComposerRegion-]{flex:0 0 auto;min-height:0;padding-top:0;margin-top:0}
+    & [class^=ComposerRegion-] > :has(> [data-home-ambient-suggestions]) {margin-top:0!important}
+    & [class^=ComposerPosition-]{margin:0}
+    & [class^=ComposerChrome-]{padding:0 0 16px}
+    & [data-elysia-capabilities][data-mode=codex]{display:flex;gap:clamp(10px,1.6vw,26px);justify-content:flex-start;margin:0 18px;align-items:center;flex-wrap:wrap}
+    & [data-elysia-capabilities][data-mode=codex] button{border:0;min-height:0;height:29px;box-shadow:none;background:none;padding:3px;display:flex;align-items:center;flex-direction:row;font:400 12px/1.5 system-ui;color:var(--ely-text);gap:6px;white-space:nowrap}
+    & [data-elysia-capabilities][data-mode=codex] button:hover{background:var(--ely-tint)}
+    & [data-elysia-capabilities][data-mode=codex] button::before{width:16px;height:16px;flex:none;border-radius:0;box-shadow:none;background:var(--ely-tone);mask:var(--ely-glyph) center/contain no-repeat}
+    & [data-elysia-capabilities][data-mode=codex] button:nth-child(1){--ely-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E")}
+    & [data-elysia-capabilities][data-mode=codex] button:nth-child(2){--ely-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 3q0 8-8 9 8 1 8 9 1-8 8-9-7-1-8-9M19 2v6m-3-3h6' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E")}
+    & [data-elysia-capabilities][data-mode=codex] button:nth-child(3){--ely-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8q0-2 2-2h7M9 14l1-4 8-8 4 4-8 8-5 1z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E")}
+    & [data-elysia-capabilities][data-mode=codex] button:nth-child(4){--ely-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 6a6 6 0 0 1-8 8l-7 7q-4 0-3-4l7-7a6 6 0 0 1 8-8l-4 4 3 3z' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E")}
+  }
+  & main[data-elysia-surface=home] {container:ely-home / inline-size}
+  @container ely-home (max-width: 910px) {
+    & main[data-elysia-surface=home]>.ely-portrait {width:49%;background-position:35% top;mask-image:linear-gradient(to right,transparent,#000 29%)}
+  }
+  @container ely-home (max-width: 720px) {
+    & main[data-elysia-surface=home]>.ely-portrait {opacity:.21}
+    & main[data-elysia-surface=home] [class~="group/home-composer-layout"]:has(.ely-greeting){margin:auto;max-width:min(515px,100%)}
+  }
+  & [data-elysia-surface=home] [data-composer-utility-rail][data-composer-rail-item] {
+    background:transparent!important;color:var(--ely-text);
+    & :is(button,[data-clear-selector-icon]){color:var(--ely-text)}
+    & button:hover {color:var(--ely-tone);background:var(--ely-tint)}
+  }
+  & :is(aside.app-shell-left-panel,header[data-app-shell-titlebar]) :is(button,[role=button],.sidebar-item,.text-fade-truncate,.text-codex-description) {
+    --button-text-color:var(--ely-text);--button-text-color-hover:var(--ely-tone);color:var(--ely-text);
+    &:is(:hover,[aria-pressed=true],[aria-current=page]) {color:var(--ely-tone)}
+    &:disabled {color:var(--ely-sub)}
+  }
+  & aside.app-shell-left-panel :is([data-app-action-sidebar-thread-row],.sidebar-item) :is(span,.text-default){color:inherit}
+  & aside.app-shell-left-panel :is([class*="section-toggle"],[class*="section-toggle"] span) {color:var(--ely-sub)}
+  & [data-composer-surface-variant]:focus-within {outline:0;box-shadow:inset 0 0 0 1px var(--ely-tone),var(--ely-field-depth)}
+  & main[data-elysia-surface=home]:not(:has(.ely-greeting))>.ely-portrait {opacity:.21}
+  @media(max-height:720px){
+    & main>[data-ely-action=letter]{bottom:1%}
+    & .ely-address{font-size:min(5vw,8vh)}
+  }
+  @media (max-height:585px), (max-width:900px){
+    & main[data-elysia-surface=home] [class~="group/home-composer-layout"]:has(.ely-greeting){max-width:100%;margin-left:0}
+    & main[data-elysia-surface=home]>.ely-portrait{opacity:.17}
+    & main>[data-ely-action=letter]{left:auto;right:12px;bottom:auto;top:45px}
+    & main>[data-ely-action=letter] span{display:none}
+    & main>[data-ely-action=art]{right:19px;bottom:auto;top:100px}
+    & .ely-address{display:none}
+  }
+}
+/* Correspondence lives in the visible work area, below the native title bar. */
+:root[data-ely-paper] .ely-companion {
+  position: fixed;
+  z-index: 36;
+  isolation: isolate;
+  container: ely-stage / size;
+  overflow: clip;
+  pointer-events: none;
+  color: var(--ely-ink);
+}
+:root[data-ely-paper] :is(.ely-companion, .ely-art-view) :is(button, a) {
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  font: 500 13px/1.4 "PingFang SC", system-ui, sans-serif;
+  color: var(--ely-tone);
+  padding: 8px;
+  -webkit-app-region: no-drag;
+  white-space: nowrap;
+}
+:root[data-ely-paper] :is(.ely-companion, .ely-art-view) :is(button, a):hover {
+  color: var(--ely-strong);
+  background: var(--ely-soft);
+}
+:root[data-ely-paper] :is(.ely-companion, .ely-art-view) :is(button, a):focus-visible {
+  outline: 2px solid var(--ely-tone);
+  outline-offset: 2px;
+}
+:root[data-ely-paper] :is(.ely-companion, .ely-art-view) svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.65;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:root[data-ely-paper] .ely-letter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: var(--ely-paper);
+  color: var(--ely-ink);
+  pointer-events: auto;
+  isolation: isolate;
+  -webkit-app-region: no-drag;
+}
+:root[data-ely-paper] .ely-letter-art {
+  display: block;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 53%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 49% top;
+  user-select: none;
+  pointer-events: none;
+}
+:root[data-ely-paper] .ely-billet {
+  box-sizing: border-box;
+  position: relative;
+  width: min(46%, 590px);
+  margin: 0 0 3cqh 6.6%;
+  max-height: 94%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ely-rule) transparent;
+  border: 1px solid var(--ely-rule);
+  outline: 1px solid var(--ely-rule);
+  outline-offset: -9px;
+  border-radius: 4px;
+  padding: clamp(24px, 5cqh, 55px) clamp(25px, 4.2cqw, 62px) clamp(20px, 4cqh, 50px);
+  background: linear-gradient(134deg, var(--ely-field), var(--ely-card) 65%, var(--ely-tint));
+  box-shadow: 0 19px 44px -10px var(--ely-shadow), 0 3px 9px var(--ely-shadow);
+  user-select: text;
+}
+:root[data-ely-paper] .ely-billet p {
+  margin: 0 0 13px;
+  font: 500 clamp(15.5px, 1.52cqw, 22px)/2 var(--ely-serif);
+  letter-spacing: .046em;
+  color: var(--ely-ink);
+  text-wrap: pretty;
+}
+:root[data-ely-paper] .ely-letter-salute {
+  color: var(--ely-tone);
+  font: 400 clamp(40px, 4.5cqw, 72px)/1.14 var(--ely-hand);
+  transform: rotate(-4deg);
+  transform-origin: left;
+  width: max-content;
+  margin: 4px 0 22px -3px;
+}
+:root[data-ely-paper] .ely-letter-signature {
+  font: 400 clamp(32px, 3.7cqw, 52px)/1.35 var(--ely-hand);
+  text-align: right;
+  color: var(--ely-tone);
+  transform: rotate(-4deg);
+  margin: 4px 4px 32px;
+}
+:root[data-ely-paper] .ely-letter-actions {
+  border-top: 1px solid var(--ely-rule);
+  padding-top: clamp(12px, 2.7cqh, 27px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 6px;
+  flex-wrap: wrap;
+}
+:root[data-ely-paper] .ely-letter-seal {
+  width: 43px;
+  height: auto;
+  user-select: none;
+}
+:root[data-ely-paper] .ely-letter-actions button.ely-fold {
+  padding: 0 8px 0 0;
+  background: transparent;
+}
+:root[data-ely-paper="ink"] .ely-letter {
+  background: radial-gradient(ellipse 70% 61% at 45% 58%, #341a29, #221420 67%, var(--ely-paper));
+}
+:root[data-ely-paper="ink"] .ely-letter-art {
+  mask-image: linear-gradient(to right, transparent, black 28%), linear-gradient(transparent, black 7%);
+  mask-composite: intersect;
+}
+:root[data-ely-paper="ink"] .ely-billet {
+  background: linear-gradient(132deg, #392332, #2f1c29 65%, #371f2a);
+  outline-color: #745060;
+  border-color: #95606a;
+}
+:root[data-ely-paper="ink"] .ely-billet p { color: #f2dcd8; }
+:root[data-ely-paper="ink"] :is(.ely-letter-salute, .ely-letter-signature) {
+  color: #ffb2b8;
+  background: linear-gradient(122deg, #ffcbaa 2%, #ffb1b9 35%, #ffd8c0 59%, #ea8f9e 93%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: .18em .18em .12em .14em;
+}
+:root[data-ely-paper="ink"] .ely-letter-salute { margin-top: -.18em; margin-left: -.17em; }
+:root[data-ely-paper="ink"] .ely-letter-signature { margin: 0 -4px 20px 0; }
+:root[data-ely-paper="ink"] .ely-letter-seal { filter: brightness(1.46) saturate(.83); }
+:root[data-ely-paper="blush"] .ely-letter-seal { filter: saturate(.7) brightness(1.3); }
+
+:root[data-ely-paper] .ely-art-view[open] {
+  display: block;
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: var(--ely-paper);
+  color: var(--ely-ink);
+  -webkit-app-region: no-drag;
+}
+:root[data-ely-paper] .ely-print {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:root[data-ely-paper] .ely-print-actions {
+  position: absolute;
+  right: 22px;
+  top: 18px;
+  border: 1px solid var(--ely-rule);
+  background: var(--ely-field);
+  box-shadow: 0 4px 20px var(--ely-shadow);
+  border-radius: 12px;
+  padding: 4px;
+  display: flex;
+  gap: 4px;
+}
+:root[data-ely-paper] .ely-print-actions .ely-save-print { color: var(--ely-ink); }
+
+:root[data-ely-paper] .ely-receipt {
+  box-sizing: border-box;
+  position: absolute;
+  right: 16px;
+  top: 14px;
+  max-width: calc(100% - 32px);
+  border: 1px solid var(--ely-rule);
+  border-radius: 14px;
+  background: var(--ely-field);
+  box-shadow: 0 4px 20px var(--ely-shadow);
+  padding: 10px 9px 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 15px/1.5 var(--ely-serif);
+  color: var(--ely-strong);
+  pointer-events: auto;
+}
+:root[data-ely-paper] .ely-receipt .ely-letter-seal { width: 32px; }
+:root[data-ely-paper] .ely-receipt [hidden] { display: none; }
+:root[data-ely-paper][data-ely-playing="1"] .ely-receipt .ely-replay {
+  color: var(--ely-strong);
+  background: var(--ely-soft);
+}
+:root[data-ely-paper] .ely-fall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root[data-ely-paper] .ely-fall i {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  aspect-ratio: 1.8;
+  background: linear-gradient(35deg, var(--ely-petal), color-mix(in srgb,var(--ely-petal),white 55%));
+  border-radius: 96% 30% 72% 6%;
+}
+
+@container ely-stage (height < 650px) {
+  :root[data-ely-paper] .ely-billet { padding-block: 24px; margin-bottom: 1cqh; }
+  :root[data-ely-paper] .ely-letter-salute { font-size: 40px; margin-bottom: 9px; }
+  :root[data-ely-paper] .ely-billet p { font-size: 16px; line-height: 1.85; margin-bottom: 9px; }
+  :root[data-ely-paper] .ely-billet .ely-letter-signature { font-size: 34px; margin-bottom: 17px; }
+  :root[data-ely-paper] .ely-letter-actions { padding-top: 12px; }
+}
+@container ely-stage (width < 850px) {
+  :root[data-ely-paper] .ely-billet { width: 49%; margin-left: 4%; padding-inline: 26px; }
+  :root[data-ely-paper] .ely-letter-seal { width: 36px; }
+  :root[data-ely-paper] .ely-letter-actions button { font-size: 12px; }
+}
+@container ely-stage (width < 620px) {
+  :root[data-ely-paper] .ely-letter { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  :root[data-ely-paper] .ely-letter-art {
+    position: relative;
+    width: 100%;
+    height: clamp(175px, 36cqh, 340px);
+    object-position: 50% 22%;
+    mask-image: linear-gradient(black 88%, transparent);
+  }
+  :root[data-ely-paper] .ely-billet {
+    max-height: none;
+    overflow: visible;
+    width: calc(100% - 32px);
+    margin: -16px auto 12px;
+    padding: 22px 25px;
+  }
+  :root[data-ely-paper] .ely-letter-salute { font-size: 36px; margin: 2px 0 8px; }
+  :root[data-ely-paper] .ely-billet p { font-size: 15px; line-height: 1.75; margin-bottom: 7px; }
+  :root[data-ely-paper] .ely-billet .ely-letter-signature { font-size: 30px; margin-bottom: 10px; }
+  :root[data-ely-paper] .ely-letter-actions { padding-top: 10px; }
+  :root[data-ely-paper] .ely-letter-seal { width: 33px; }
+}
+
+/* 5.0.1 · Leave the scroll track on the window edge and make room for the
+   portrait inside the transcript. The native footer stays anchored. */
+html:root[data-dream-theme=elysia-origin][data-ely-paper] {
+  & main[data-elysia-surface=task] {container:ely-task / inline-size}
+  & main[data-elysia-surface=task]>.ely-portrait {
+    top:calc(var(--app-shell-titlebar-height,46px) + 8px);
+    width:clamp(258px,35%,560px);
+    bottom:auto;height:min(calc(100% - var(--app-shell-titlebar-height,46px) - 8px),72cqw);
+    background-size:auto 100%;
+    background-position:calc(54% - var(--elysia-task-pan,50%) * .26) top;
+    opacity:.84;
+    mask-image:linear-gradient(to right,transparent 17%,#000 43%),
+      linear-gradient(to bottom,#000 71%,transparent);
+    mask-composite:intersect;
+  }
+  &[data-ely-focus="1"] {--ely-center:.5}
+  @container ely-task (min-width: 684px) {
+    &.dream-skin-task-background main[data-elysia-surface=task] .thread-scroll-container:has(> * > [data-thread-user-message-navigation-content]):has(> * > [data-thread-scroll-footer]) {
+      --ely-reserve:clamp(0px,min(24%,100% - 518px),400px);
+      --ely-offset:calc(var(--ely-reserve) * var(--ely-center,0));
+      & > :has(> [data-thread-user-message-navigation-content]) {margin-inline:var(--ely-offset) calc(var(--ely-reserve) - var(--ely-offset))}
+      & > :has(> [data-thread-scroll-footer]) {inset-inline:var(--ely-offset) calc(var(--ely-reserve) - var(--ely-offset))}
+    }
+  }
+  @container ely-task (max-width:683.99px) {
+    & main[data-elysia-surface=task]>.ely-portrait {opacity:.19;background-position:50% top}
+  }
+}
+html:root[data-dream-theme=elysia-origin][data-ely-paper=wine] {
+  & header[data-app-shell-titlebar],& #ely-controls{
+    --ely-ink:#fff9f1;--ely-text:#fff1e5;--ely-sub:#efd6cc;
+    --ely-tone:#ffdfcc;--ely-strong:#fff9ed;--ely-rule:#f8dfc557;
+    --ely-tint:#fff5ec18;--ely-soft:#fff5ec24;
+    --color-text-default:var(--ely-ink);--color-text-tertiary:var(--ely-sub);
+    --color-text-secondary:var(--ely-text);--color-text:var(--ely-ink);
+    --color-text-toolbar-action:var(--ely-text);
+    --elysia-rose:var(--ely-tone);--elysia-frost:var(--ely-soft);
+    --color-background-secondary-ghost-hover:var(--ely-tint);
+    --color-background-primary-ghost-hover:var(--ely-tint);
+  }
+  & [data-elysia-bookmark-menu] {
+    --ely-text:#544744;--ely-ink:#332622;--ely-tone:#8c263a;--ely-rule:#dfd5c6;
+    --ely-sub:#73635a;--ely-soft:#f1e2d9;--ely-tint:#fcf3ed;
+    --elysia-frost:var(--ely-tint);--elysia-rose:var(--ely-tone);
+    & button {color:var(--ely-text)}
+    & button:hover {background:var(--ely-soft);color:var(--ely-tone)}
+  }
+  & header[data-app-shell-titlebar] {
+    background:linear-gradient(105deg,#641d31,#812b40 53%,#6b1e32);
+    box-shadow:inset 0 -1px #471326;
+    & :is(button,[role=button]):not([data-elysia-bookmark-menu] *):hover {background:var(--ely-soft);color:var(--ely-ink)}
+  }
+}
+html:root[data-dream-theme=elysia-origin][data-ely-paper=blush] header[data-app-shell-titlebar] {background:#fcf2f5;box-shadow:inset 0 -1px var(--ely-rule)}
+html:root[data-dream-theme=elysia-origin][data-ely-paper=ink] header[data-app-shell-titlebar] {background:#251824;box-shadow:inset 0 -1px var(--ely-rule)}

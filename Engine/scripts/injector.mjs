@@ -4,14 +4,15 @@ import { watch } from "node:fs";
 import { execFileSync } from "node:child_process";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
+import { bindOptions, readSettings, receiveOptions } from "./elysia-settings.mjs";
 import { BrowserPipe } from "./cdp-pipe.mjs";
-import { delay, readData, json, save, request, stateFile, requestFile, themeDir } from "./session-control.mjs";
+import { delay, readData, json, save, request, stateFile, requestFile, stateRoot, themeDir } from "./session-control.mjs";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 // Keep the injected runtime version aligned with the workshop bundle.
-const SKIN_VERSION = "4.0.2";
+const SKIN_VERSION = "5.0.1";
 let browser;
 const MAX_ART_BYTES = 16 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;
@@ -316,17 +317,46 @@ async function loadTheme(themeDir) {
 
 // Read executable renderer resources once, before the owner acquires its pipe.
 let program;
+async function elysiaPack(theme, artDataUrl) {
+  if (theme.id !== "elysia-origin") return null;
+  const assets = { back: artDataUrl };
+  const media = {letter:"image/png", nocturne:"image/png", billet:"image/png", seal:"image/png",
+    hello:"audio/wav", mark:"audio/wav", done:"audio/wav", pinyon:"font/ttf"};
+  await Promise.all(Object.entries(media).map(async ([key,type]) => {
+    const filename = type === "image/png" ? "theme-art/elysia-v5-" + key + ".png" :
+      "elysia-v5/" + key + (type === "audio/mpeg" ? ".mp3" : type === "font/ttf" ? ".ttf" : ".wav");
+    const bytes = await readData(path.join(root,"assets",filename), MAX_ART_BYTES);
+    assets[key] = "data:" + type + ";base64," + bytes.toString("base64");
+  }));
+  // Original recordings are a separate opt-in local pack. A fresh install
+  // works offline without it. Reject partial or oversized packs.
+  const voiceRoot = path.join(stateRoot, "voices-v1");
+  const directory = await fs.lstat(voiceRoot).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (directory) {
+    if (!directory.isDirectory()) throw new Error("Invalid voice directory");
+    for (const name of ["welcome", "short", "finish", "ok"]) {
+      const mp3 = name === "welcome";
+      const bytes = await readData(path.join(voiceRoot, name + (mp3 ? ".mp3" : ".wav")), 2 * 1024 * 1024);
+      assets[name] = "data:audio/" + (mp3 ? "mpeg" : "wav") + ";base64," + bytes.toString("base64");
+    }
+  }
+  return {assets, prefs:await readSettings(theme.effects.reduceMotion)};
+}
 async function loadPayload(themeDir) {
   program ??= Promise.all([
     fs.readFile(path.join(root, "assets", "dream-skin.css"), "utf8"),
     fs.readFile(path.join(root, "assets", "renderer-inject.js"), "utf8"),
     fs.readFile(path.join(root, "assets", "pet-overlay-bridge.js"), "utf8"),
     fs.readFile(path.join(root, "assets", "pet-composition-bridge.js"), "utf8"),
+    fs.readFile(path.join(root, "assets", "elysia-companion.js"), "utf8"),
+    fs.readFile(path.join(root, "assets", "elysia-desk.js"), "utf8"),
   ]).then(resources => {
     validatePetOverlayBridgeSource(resources[2]);
     return resources;
   });
-  const [[css, template, bridgeTemplate, compositionTemplate], loaded] =
+  const [[css, template, bridgeTemplate, compositionTemplate, companion, desk], loaded] =
     await Promise.all([program, loadTheme(themeDir)]);
   const { imagePath, videoPath, theme } = loaded;
   const artPack = theme.id === "firefly-maid-garden"
@@ -394,7 +424,11 @@ async function loadPayload(themeDir) {
     "__DREAM_PET_COMPOSITION_CSS_JSON__",
     JSON.stringify(extractPetCompositionCss(css)),
   ).replace("__DREAM_PET_ELYSIA_V3__", JSON.stringify(theme.id === "elysia-origin"));
+  const pack = await elysiaPack(theme, artDataUrl);
+  if (pack) delete pack.assets.back; // use the existing art object URL
   const payload = template
+    .replace("/* ELYSIA_MODULES */", () => pack ? companion + "\n" + desk : "")
+    .replace("__ELY_PACK_JSON__", () => JSON.stringify(pack))
     .replace("__DREAM_SKIN_CSS_JSON__", JSON.stringify(css))
     .replace("__DREAM_SKIN_ART_JSON__", JSON.stringify(artDataUrl))
     .replace("__DREAM_SKIN_VIDEO_JSON__", JSON.stringify(videoDataUrl))
@@ -1934,6 +1968,9 @@ function inspectWorkshopSurface() {
     return {seen, painted};
   };
   return {
+    paper: enumValue(root.dataset.elyPaper, ["wine","blush","ink"]),
+    workshop: Boolean(document.getElementById("ely-controls")),
+    letter: Boolean(document.querySelector(".ely-letter")),
     palette: enumValue(root.dataset.elysiaPalette, ["light", "dark"]),
     page: root.hasAttribute("data-elysia-quick-window") ? "quick" :
       enumValue(surface?.dataset.elysiaSurface ?? surface?.dataset.elysiaPage, ["home", "task", "settings", "plugins"]),
@@ -1949,12 +1986,12 @@ function inspectWorkshopSurface() {
         sidebarExtension.backgroundColor !== "rgba(0, 0, 0, 0)",
       rowsOutside: Array.from(navigation.querySelectorAll("[data-app-action-sidebar-thread-row]"))
         .filter(row => visible(row) && row.getBoundingClientRect().right > sidebarEdge + 1).length,
-      ellipsized: Array.from(navigation.querySelectorAll("[data-thread-title][data-marquee-overflowing] > span"))
-        .filter(node => visible(node) && getComputedStyle(node).textOverflow === "ellipsis").length,
+      ellipsized: Array.from(navigation.querySelectorAll("[data-thread-title][data-marquee-text] > span"))
+        .filter(node => visible(node) && node.scrollWidth > node.clientWidth && getComputedStyle(node).textOverflow === "ellipsis").length,
     } : null,
-    artwork: surface ? getComputedStyle(surface).backgroundImage.includes("url(") : null,
+    artwork: surface ? getComputedStyle(first("main[data-elysia-surface] > .ely-portrait") || surface).backgroundImage.includes("url(") : null,
     bookmarks: Array.from(document.querySelectorAll("[data-elysia-bookmarks]")).filter(visible).length,
-    greetings: Array.from(document.querySelectorAll("[data-elysia-greeting]")).filter(visible).length,
+    greetings: Array.from(document.querySelectorAll("[data-elysia-greeting], .ely-greeting")).filter(visible).length,
     solid: root.hasAttribute("data-elysia-solid") || matchMedia("(prefers-reduced-transparency: reduce)").matches,
     still: root.hasAttribute("data-elysia-still") || root.dataset.reducedMotion === "true" ||
       matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -2004,10 +2041,15 @@ export async function runWorkshop(openBrowser) {
   const watcher = watch(themeDir, (_, filename) => {
     if (filename === "task-portrait.json" || !filename) updatePan().catch(error => console.error(error.message));
   });
+  let options = null, lastStudioOpen = 0;
   const install = async (session, role) => {
+    if (role === "main" && loaded.theme.id === "elysia-origin") await bindOptions(session);
     const payload = role === "main" ? loaded.payload : role === "pet" ? loaded.bridgePayload : loaded.compositionPayload;
     await applyToSession(session, payload);
-    if (role === "main") await applyPan(session);
+    if (role === "main") {
+      await applyPan(session);
+      if (options) await session.evaluate("window.__CODEX_DREAM_SKIN_STATE__?.desk?.receive(" + JSON.stringify(options) + ")");
+    }
   };
   const remove = async ({session, role}) => {
     if (session.closed) return;
@@ -2067,6 +2109,34 @@ export async function runWorkshop(openBrowser) {
         await publish();
       }
       if (state.session === "starting" && Date.now() >= readyBy) throw new Error("未找到可验证的官方主窗口");
+      if (state.session === "active" && loaded.theme.id === "elysia-origin") {
+        for (const {session,role} of sessions.values()) {
+          if (role !== "main" || !session.elysiaPending || session.closed) continue;
+          try {
+            const change = await receiveOptions(session);
+            if (change === "studio") {
+              // Only activate the package owning this session, never navigate the chat.
+              const studio = path.resolve(root, "../../..");
+              if (path.basename(studio) !== "小小GPT美化工坊.app") throw new Error("请从已安装工坊启动");
+              if (Date.now() - lastStudioOpen > 1500) {
+                lastStudioOpen = Date.now();
+                execFileSync("/usr/bin/open", [studio], { timeout: 5000 });
+              }
+            } else if (change === "resume") {
+              await install(session, role);
+            } else if (change) {
+              options = change;
+              for (const item of sessions.values()) {
+                if (item.role !== "main" || item.session === session || item.session.closed) continue;
+                await item.session.evaluate("window.__CODEX_DREAM_SKIN_STATE__?.desk?.receive(" + JSON.stringify(change) + ")");
+              }
+            }
+          } catch (err) {
+            console.error("主题选项更新失败", err.message);
+            if (!session.closed) await session.evaluate("window.__CODEX_DREAM_SKIN_STATE__?.desk?.reportError()").catch(e=>console.error(e.message));
+          }
+        }
+      }
       let command;
       try { command = await json(requestFile); } catch (error) {
         // Malformed external control data must not disconnect a running Codex.
@@ -2084,6 +2154,7 @@ export async function runWorkshop(openBrowser) {
             state.session = "paused";
           } else if (command.action === "apply") {
             loaded = await loadPayload(themeDir);
+            options = null;
             for (const {session, role} of sessions.values()) await install(session, role);
             await sync(false);
             if (![...sessions.values()].some(entry => entry.role === "main")) throw new Error("尚未找到可用的 Codex 主窗口");

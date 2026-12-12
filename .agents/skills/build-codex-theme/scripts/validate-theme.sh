@@ -57,6 +57,10 @@ cmp "$REPO_ROOT/Engine/assets/theme.css" "$REPO_ROOT/Engine/assets/dream-skin.cs
 "$NODE_BIN" --check "$REPO_ROOT/Engine/assets/renderer-inject.js"
 "$NODE_BIN" --check "$REPO_ROOT/Engine/assets/pet-overlay-bridge.js"
 "$NODE_BIN" --check "$REPO_ROOT/Engine/scripts/injector.mjs"
+"$NODE_BIN" --check "$REPO_ROOT/Engine/scripts/elysia-settings.mjs"
+"$NODE_BIN" --check "$REPO_ROOT/Engine/assets/elysia-companion.js"
+"$NODE_BIN" --check "$REPO_ROOT/Engine/assets/elysia-desk.js"
+(cd "$REPO_ROOT" && /usr/bin/shasum -a 256 -c elysia-v5.sha256 >/dev/null)
 if /usr/bin/grep -F '.group\\\\/' "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null; then
   echo "Renderer contains a double-escaped slash class selector that will fail in querySelector." >&2
   exit 1
@@ -171,7 +175,7 @@ bash -n \
   "$REPO_ROOT/Engine/scripts/refresh-private-theme.sh" \
   "$REPO_ROOT/Engine/scripts/pause-private-theme.sh"
 plutil -lint "$REPO_ROOT/Info.plist" >/dev/null
-/usr/bin/grep -F 'private static let curatedStarterArtwork = "elysia-origin-hero.png"' \
+/usr/bin/grep -F 'private static let curatedStarterArtwork = "elysia-v5-back.png"' \
   "$REPO_ROOT/Sources/CodexPersonalThemesApp.swift" >/dev/null || {
   echo "Public build must prepare the curated Elysia starter background." >&2
   exit 1
@@ -187,7 +191,7 @@ cleanup_validation_dir() {
 }
 trap cleanup_validation_dir EXIT
 cp "$REPO_ROOT/Engine/assets/elysia-origin-theme.json" "$VALIDATION_DIR/theme.json"
-cp "$REPO_ROOT/Engine/assets/theme-art/elysia-origin-hero.png" "$VALIDATION_DIR/elysia-origin-hero.png"
+cp "$REPO_ROOT/Engine/assets/theme-art/elysia-v5-back.png" "$VALIDATION_DIR/elysia-v5-back.png"
 "$NODE_BIN" "$REPO_ROOT/Engine/scripts/injector.mjs" \
   --check-payload \
   --theme-dir "$VALIDATION_DIR" >/dev/null
@@ -196,6 +200,7 @@ if [ "$RUN_BUILD" = "true" ]; then
   "$REPO_ROOT/build-app.sh"
   codesign --verify --deep --strict "$REPO_ROOT/Build/小小GPT美化工坊.app"
   codesign --verify --deep --strict "/Users/$(id -un)/Applications/小小GPT美化工坊.app"
+  codesign --verify --deep --strict "$HOME/Applications/美化版 Codex.app"
   codesign --verify --deep --strict "/Applications/ChatGPT.app"
 fi
 

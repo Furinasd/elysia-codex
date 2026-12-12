@@ -13,5 +13,14 @@ private-assets/
 local-assets/
 
 # Verified upstream assets materialized by the local build
-Engine/assets/theme-art/
 Engine/assets/default-background.png
+
+# Publish the curated illustrations, original chimes and licensed font only.
+Engine/assets/theme-art/*
+!Engine/assets/theme-art/elysia-v5-*.png
+Engine/assets/elysia-v5/*
+!Engine/assets/elysia-v5/hello.wav
+!Engine/assets/elysia-v5/mark.wav
+!Engine/assets/elysia-v5/done.wav
+!Engine/assets/elysia-v5/pinyon.ttf
+!Engine/assets/elysia-v5/font-license.txt
