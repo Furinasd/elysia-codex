@@ -11,6 +11,8 @@ case "${1:-}" in
 esac
 [ "$#" -eq 0 ] || fail "启动参数过多"
 prepare_runtime
+helper="$SCRIPT_DIR/../../../Helpers/CodexProcess"
+[ -x "$helper" ] || fail "请使用完整构建的美化工坊启动"
 # A running owner pins its renderer and style sources at startup.
 if ! "$restart" && owner_running && [ "$(/usr/bin/plutil -extract skinVersion raw -o - "$STATE_ROOT/state.json" 2>/dev/null)" = "$SKIN_VERSION" ]; then
   control apply
@@ -21,11 +23,15 @@ fi
 if codex_running; then
   old_ports="$(codex_commands | /usr/bin/sed -nE 's/.* --remote-debugging-port=([0-9]+)( .*|$)/\1/p')"
   if "$prompt"; then
-    /usr/bin/osascript -e 'display dialog "需要正常退出并重开 Codex，才能建立仅由工坊持有的主题管道。请先保存当前工作。" buttons {"取消", "重启并应用"} default button "取消" cancel button "取消" with title "小小GPT美化工坊"' >/dev/null || fail "已取消启动"
-    restart=true
+    # The studio owns the confirmation sheet. Only its affirmative response
+    # re-enters with --restart-existing, repeating the signature checks.
+    "$helper" --check "$CODEX_EXE"
+    exit 75
+  elif "$restart"; then
+    "$helper" --restart-existing "$CODEX_EXE"
+  else
+    fail "请先正常退出当前 Codex，再应用主题"
   fi
-  "$restart" || fail "请先正常退出当前 Codex，再应用主题"
-  /usr/bin/osascript -e 'tell application id "com.openai.codex" to quit' || fail "无法正常退出 Codex"
   for ((i=0; i<80; i++)); do codex_running || break; /bin/sleep 0.25; done
   if codex_running; then fail "Codex 仍有未关闭的窗口，请正常退出后重试"; fi
   for port in $old_ports; do
@@ -33,6 +39,8 @@ if codex_running; then
       fail "旧版调试端口仍在监听，迁移已停止"
     fi
   done
+else
+  "$helper" --check "$CODEX_EXE"
 fi
 # The client can exit just before the old owner releases its descriptors and lock.
 for ((i=0; i<40; i++)); do owner_running || break; /bin/sleep 0.1; done

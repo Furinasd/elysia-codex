@@ -67,13 +67,20 @@ printf '正在构建 小小GPT美化工坊 v%s (build %s)\n' "$APP_VERSION" "$AP
 
 "$ROOT/prepare-art.sh"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-xcrun swiftc -target "$SWIFT_TARGET" -parse-as-library "$ROOT/Sources/CodexPersonalThemesApp.swift" \
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
+HELPER="$APP/Contents/Helpers/CodexProcess"
+xcrun clang -target "$SWIFT_TARGET" -fobjc-arc -Wall -O2 "$ROOT/Sources/CodexProcess.m" \
+  -framework AppKit -framework Security -o "$HELPER"
+codesign --force --sign "$SIGNER" --identifier com.rubiadragon.qingyu-theme-studio.process "$HELPER"
+codesign --verify --strict "$HELPER"
+xcrun swiftc -target "$SWIFT_TARGET" -parse-as-library "$ROOT/Sources/CodexPersonalThemesApp.swift" "$ROOT/Sources/VoicePack.swift" \
   -o "$APP/Contents/MacOS/QingyuThemeStudio" \
   -framework SwiftUI -framework AppKit -framework AVFoundation -O
 cp "$ROOT/Info.plist" "$APP/Contents/Info.plist"
 # The v1 movie is a source regression fixture. The shipped preset uses v2.
 /usr/bin/rsync -a --exclude=/assets/theme-art/firefly-maid-garden-home-v1.mp4 \
+  --exclude=/assets/elysia-v5/welcome.mp3 --exclude=/assets/elysia-v5/finish.wav \
+  --exclude=/assets/elysia-v5/short.wav --exclude=/assets/elysia-v5/ok.wav \
   "$ROOT/Engine/" "$APP/Contents/Resources/Engine/"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/ASSET_MANIFEST.md" "$APP/Contents/Resources/"
 if [ -f "$ICON_SOURCE" ]; then

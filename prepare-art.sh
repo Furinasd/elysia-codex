@@ -29,3 +29,6 @@ if (( ${#missing[@]} )); then
   done
 fi
 /usr/bin/shasum -a 256 -c upstream-art.sha256 >/dev/null
+
+# Verify tracked 5.x artwork, chimes and font independently of upstream.
+/usr/bin/shasum -a 256 -c elysia-v5.sha256 >/dev/null

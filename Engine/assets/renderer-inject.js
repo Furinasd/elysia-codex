@@ -1,6 +1,8 @@
 ((cssText, artDataUrl, videoDataUrl, elysiaChibiDataUrl, elysiaCursorDataUrl, elysiaShellPixelDataUrl,
   elysiaWorkRootDataUrl, elysiaWorkCreateDataUrl, elysiaWorkResearchDataUrl,
   elysiaWorkAutomationDataUrl, elysiaCodexCapabilitiesDataUrl, themeConfig) => {
+  /* ELYSIA_MODULES */
+  const pack = __ELY_PACK_JSON__;
   const STATE_KEY = "__CODEX_DREAM_SKIN_STATE__";
   const DISABLED_KEY = "__CODEX_DREAM_SKIN_DISABLED__";
   const STYLE_ID = "codex-dream-skin-style";
@@ -61,6 +63,7 @@
     preparedObjectUrls.push(objectUrl);
     return objectUrl;
   };
+  const extras = {};
   let artUrl = null;
   let videoUrl = null;
   let elysiaChibiUrl = null;
@@ -78,6 +81,7 @@
      * state stays intact instead of losing its video and blob-backed artwork.
      */
     artUrl = dataUrlToObjectUrl(artDataUrl, "image/png");
+    for (const [key, source] of Object.entries(pack?.assets || {})) extras[key] = dataUrlToObjectUrl(source);
     videoUrl = dataUrlToObjectUrl(videoDataUrl, "video/mp4");
     elysiaWorkRootUrl = dataUrlToObjectUrl(elysiaWorkRootDataUrl, "image/png");
     elysiaChibiUrl = dataUrlToObjectUrl(elysiaChibiDataUrl, "image/png") || elysiaWorkRootUrl;
@@ -99,6 +103,8 @@
   if (previous?.mediaHandler && previous?.mediaQuery) {
     try { previous.mediaQuery.removeEventListener("change", previous.mediaHandler); } catch {}
   }
+  previous?.desk?.destroy();
+  for (const url of Object.values(previous?.extras || {})) URL.revokeObjectURL(url);
   previous?.elysiaDetails?.destroy();
   previous?.powerController?.destroy?.();
   previous?.cursorController?.destroy?.();
@@ -1410,7 +1416,9 @@
   let cardTray = null;
   const updateCapabilityCards = (homeMode, nativeSuggestions, main) => {
     const coding = homeMode === "codex";
-    const slot = coding ? nativeSuggestions : homeMode === "work" ? main?.querySelector("[data-home-feed-composer]") : null;
+    const shortcuts = desk && coding && nativeSuggestions &&
+      main?.querySelector('[class^="ComposerPosition-"]');
+    const slot = coding ? (shortcuts || nativeSuggestions) : homeMode === "work" ? main?.querySelector("[data-home-feed-composer]") : null;
     const nativeCards = nativeSuggestions?.querySelector("button:not([data-dream-work-back-card])");
     if (cardTray && (nativeCards || !slot || cardTray.previousElementSibling !== slot ||
         cardTray.dataset.mode !== homeMode)) {
@@ -1440,8 +1448,9 @@
         for (const [key, group] of Object.entries(workGroups)) add(group.label, () => render(key));
       } else {
         const cards = coding ? capabilityCards : workGroups[deck].prompts.map(label => [label, label]);
-        for (const [label, prompt] of cards) {
-          add(label, () => {
+        for (const [i, [label, prompt]] of cards.entries()) {
+          const shortcut = shortcuts ? ["读代码","做功能","审改动","修问题"][i] : label;
+          add(shortcut, () => {
             const editor = [...main.querySelectorAll(COMPOSER_EDITOR_SELECTOR)].find(e => e.offsetWidth);
             if (!editor) return;
             if (!readComposerDraft(editor).trim()) insertComposerDraft(editor, prompt);
@@ -1483,7 +1492,7 @@
       const root = document.documentElement;
       root.toggleAttribute("data-elysia-eggs", enabled);
       root.toggleAttribute("data-elysia-solid", effects.reduceTransparency === true);
-      root.toggleAttribute("data-elysia-still", effects.reduceMotion === true);
+      root.toggleAttribute("data-elysia-still", (desk ? root.dataset.elyStill === "1" : effects.reduceMotion === true));
       setStyle(root, "--elysia-reading-paper", Math.min(1, Math.max(0, effects.readingPaper ?? .5)));
     };
     const active = () => document.documentElement.hasAttribute("data-elysia-eggs") &&
@@ -1626,6 +1635,7 @@
         catch { setStatus("此窗口无法保存本地书签。"); return; }
         returnButton.disabled = clearButton.disabled = false;
         setStatus("已记住阅读位置。");
+        desk?.mark();
       } else if (action === "clear") {
         try { localStorage.removeItem(key); }
         catch { setStatus("此窗口无法清除本地书签。"); return; }
@@ -1728,6 +1738,7 @@
   };
   const elysiaDetails = THEME.id === "elysia-origin" ? createElysiaDetails() : null;
 
+  let desk = null;
   const ensure = () => {
     if (window[DISABLED_KEY]) return;
     const root = document.documentElement;
@@ -1735,7 +1746,9 @@
     const shellMain = findShellMain();
     const productMode = detectProductMode();
     const homeLayout = shellMain?.querySelector('[class~="group/home-composer-layout"]');
-    const thread = shellMain?.querySelector('.thread-scroll-container');
+    // Codex keeps previous conversations mounted but hidden when switching tabs.
+    const thread = shellMain && [...shellMain.querySelectorAll(".thread-scroll-container")]
+      .find(node => node.checkVisibility() && node.clientHeight > 0);
     const recognizedProduct = productMode === "codex" || productMode === "chatgpt";
     const settingsOpen = [...document.querySelectorAll('nav[aria-label="设置"],nav[aria-label="Settings"]')]
       .some(nav => nav.checkVisibility());
@@ -1761,7 +1774,8 @@
       setClass(shellMain, "main-surface", true);
       setAttribute(shellMain, MAIN_SURFACE_COMPAT_ATTR, "true");
     }
-    const shell = compact ? (dark ? "dark" : "light") : IS_CURATED_LIGHT_THEME ? "light" : detectShellMode();
+    const paper = desk?.palette(compact, dark);
+    const shell = compact ? ((paper ? paper === "ink" : dark) ? "dark" : "light") : IS_CURATED_LIGHT_THEME ? "light" : detectShellMode();
     if (styledSurface && (styledSurface !== shellMain || !compact || !artworkPage)) styledSurface.removeAttribute("data-elysia-surface");
     styledSurface = compact && artworkPage ? shellMain : null;
     if (styledSurface) setAttribute(styledSurface, "data-elysia-surface", homeLayout ? "home" : "task");
@@ -1893,7 +1907,7 @@
         restoreTextOverride(overridden);
       }
     }
-    if (title && titleRole && IS_CURATED_LIGHT_THEME) {
+    if (title && titleRole && IS_CURATED_LIGHT_THEME && !(desk && homeMode === "codex")) {
       if (!title.hasAttribute("data-dream-original-text")) {
         setAttribute(title, "data-dream-original-text", title.textContent || "What should we work on?");
       }
@@ -1901,13 +1915,14 @@
       if (!compact || THEME.effects?.easterEggs === false || homeMode !== "codex") setText(title, titleCopy);
     }
     const eggsEnabled = compact && THEME.effects?.easterEggs !== false;
-    elysiaDetails?.decorateGreeting(eggsEnabled && homeMode === "codex" ? title : null, "今天，想让什么绽放呢？");
+    elysiaDetails?.decorateGreeting(!desk && eggsEnabled && homeMode === "codex" ? title : null, "今天，想让什么绽放呢？");
     elysiaDetails?.decorateBookmark(eggsEnabled && artworkPage && !homeLayout ? thread : null);
     updateCapabilityCards(compact ? homeMode : "", nativeSuggestions, shellMain);
     ensureWorkBackCard(home, nativeSuggestions, workView);
     dismissChatProjectConflict(home, homeMode);
     ensureDiffShadowStyles();
     ensureFullAccessBanner();
+    desk?.refresh({compact, main:shellMain, home:artworkPage ? homeLayout : null, homeMode, titleHost, thread, auxiliaryPage});
     petOverlayActionBridge?.update?.();
 
     if (!shellMain || !document.body) return;
@@ -2010,6 +2025,8 @@
   };
 
   const cleanup = () => {
+    desk?.destroy();
+    for (const url of Object.values(extras)) URL.revokeObjectURL(url);
     elysiaDetails?.destroy();
     cardTray?.remove();
     auxiliarySurface?.removeAttribute("data-elysia-page");
@@ -2109,7 +2126,7 @@
   const isThemeOwnedTarget = (target) => {
     const element = target?.nodeType === Node.ELEMENT_NODE ? target : target?.parentElement;
     if (!element) return false;
-    if (element.matches?.('[data-dream-owned="true"]') || element.closest?.('[data-dream-owned="true"]')) return true;
+    if (element.closest?.('[data-dream-owned]')) return true;
     return [CURSOR_ID, CHROME_ID, VIDEO_ID, STYLE_ID].some((id) =>
       element.id === id || Boolean(element.closest?.(`#${id}`)));
   };
@@ -2137,9 +2154,10 @@
 
   const powerController = (() => {
     const IDLE_AFTER_MS = 45000;
-    // The desktop prewarms both shortcut windows while the main window owns focus.
-    const quickAppearance = quickWindow && compactCss && THEME.id === "elysia-origin"
-      ? new MutationObserver(ensure) : null;
+    // AppKit can switch appearance while a covered window is sleeping. Watch
+    // just the host theme attribute there, leaving the content observer asleep.
+    const quickAppearance = (quickWindow || pack) && compactCss && THEME.id === "elysia-origin"
+      ? new MutationObserver(() => { if (quickWindow || backgroundModeActive) ensure(); }) : null;
     quickAppearance?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const activityEvents = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"];
     let idleDeadline = performance.now() + IDLE_AFTER_MS;
@@ -2273,7 +2291,11 @@
     mediaQuery.addEventListener("change", mediaHandler);
   } catch {}
 
+  if (pack && !quickWindow) desk = createElyDesk({
+    prefs:pack.prefs, urls:{...extras,back:artUrl}, ensure, cleanup, key:STATE_KEY
+  });
   window[STATE_KEY] = {
+    desk, extras,
     ensure,
     cleanup,
     elysiaDetails,

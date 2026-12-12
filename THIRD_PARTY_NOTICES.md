@@ -16,6 +16,12 @@
 
 该指南明确存在适用地区与作品版本限制；本声明不等于对任意官方素材的重新授权，也不替代对每个素材来源的核验。若权利人提出合理移除请求，维护者将优先处理。
 
+《崩坏3》爱莉希雅的中文配音为宴宁。可选录音来自[圣芙蕾雅档案馆](https://baike.mihoyo.com/bh3/wiki/content/1784/detail)，权利归相应权利人。工坊仅在用户主动获取时连接米哈游，在本机保存录音。项目许可不授予录音再分发权。
+
+## Pinyon Script
+
+Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon)。字体使用 SIL Open Font License 1.1，许可全文随字体附在 `Engine/assets/elysia-v5/font-license.txt`。
+
 ## 米哈游 / HoYoverse /《崩坏：星穹铁道》/ 流萤
 
 本项目中的“萤火花庭（流萤）”是非官方、免费、非商业同人主题，与米哈游、HoYoverse 及其关联方不存在隶属、赞助、认可或官方合作关系。

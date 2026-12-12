@@ -1,12 +1,14 @@
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { EventEmitter } from "node:events";
 
 // Chromium accepts NUL-terminated JSON on its inherited fd 3 and replies on fd 4.
 // Neither descriptor is named or published. The child owns its normal app lifetime.
 export class BrowserPipe {
-  constructor(executable, args = [], env = process.env) {
-    this.child = spawn(executable, ["--remote-debugging-pipe", ...args], {
-      env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
+  constructor(executable, env) {
+    const helper = fileURLToPath(new URL("../../../Helpers/CodexProcess", import.meta.url));
+    this.child = spawn(helper, ["--launch", executable], {
+      env, stdio: ["ignore", "ignore", "inherit", "pipe", "pipe"],
     });
     this.writer = this.child.stdio[3];
     this.reader = this.child.stdio[4];

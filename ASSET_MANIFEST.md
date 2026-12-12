@@ -2,6 +2,15 @@
 
 此清单记录上游项目的素材说明。构建素材按文件名、来源与校验和登记。docs/screenshots 下另有两张设计预览，首页沿用已登记的 elysia-origin-hero.png，彩蛋手稿展示六种交互构想。运行 prepare-art.sh 或构建应用时，从 Rubiadragon/xiaoxiao-gpt-theme-studio 的固定提交 a4ace7836ae9a5d3ad23a73724f509ad5eb68695 获取构建所需素材。软件许可证不会自动覆盖第三方角色、商标或产品界面。
 
+## 始源花海 5.0.1
+
+`elysia-v5.sha256` 校验十个随源码提供的文件。
+
+- `Engine/assets/theme-art/elysia-v5-*.png` 包含回眸和来信各自的日稿、夜稿，以及封蜡。五幅均为本项目的非商业同人视觉。
+- `Engine/assets/elysia-v5/` 包含三枚水晶提示音、Pinyon Script 字体和随附的 SIL OFL 1.1 许可。
+
+中文配音由使用者选择获取。工坊从[圣芙蕾雅档案馆](https://baike.mihoyo.com/bh3/wiki/content/1784/detail)对应的米哈游服务器取得两段录音，按 [VoicePack.swift](Sources/VoicePack.swift) 中的 SHA-256 校验后，在本机生成问候、完成、短问候和轻笑四段。仓库与发行包均不含这些录音。若来源不可用，可以继续使用主题、提示音或自行导入音频。
+
 ## 上游登记素材
 
 | 路径 | 用途 | 公开版处理 |
